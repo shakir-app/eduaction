@@ -8,7 +8,7 @@
   <!-- Google Fonts: Sarabun -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -19,7 +19,20 @@
           fontFamily: {
             sans: ['Sarabun', 'sans-serif'],
           },
+          borderRadius: { xl: '1rem', '2xl': '1.5rem', '3xl': '2rem' },
+          boxShadow: {
+            sm: '0 1px 4px rgba(122,104,192,0.07)',
+            DEFAULT: '0 2px 8px rgba(122,104,192,0.08)',
+            md: '0 4px 12px rgba(122,104,192,0.10)',
+            lg: '0 6px 18px rgba(122,104,192,0.10)',
+            xl: '0 8px 24px rgba(122,104,192,0.12)',
+          },
           colors: {
+            blue: {50:'#f6f4fe',100:'#ede9fd',200:'#ded7fa',300:'#c8bdf4',400:'#ae9fea',500:'#9483d8',600:'#7a68c0',700:'#66559f',800:'#534681',900:'#433a66'},
+            indigo: {50:'#f3f5fe',100:'#e7ebfd',200:'#d3dafa',300:'#b6c1f3',400:'#95a3e6',500:'#7785d3',600:'#6170bb',700:'#505c9b',800:'#424b7d',900:'#363d63'},
+            emerald: {50:'#f0fbf6',100:'#dcf6ea',200:'#bfecd9',300:'#97ddc1',400:'#67c6a3',500:'#45a987',600:'#348a6e',700:'#2c705a',800:'#265949',900:'#20493c'},
+            amber: {50:'#fff8f1',100:'#ffeedd',200:'#ffddbf',300:'#fcc699',400:'#f5a96f',500:'#e08c50',600:'#b96c36',700:'#98572d',800:'#7b4727',900:'#653b22'},
+            rose: {50:'#fff4f7',100:'#ffe6ee',200:'#ffd0df',300:'#fbaec7',400:'#f284a9',500:'#de648e',600:'#c04c76',700:'#a03d61',800:'#823350',900:'#6b2c43'},
             brand: {
               50: '#eff6ff',
               100: '#dbeafe',
@@ -56,7 +69,7 @@
   <style>
     body {
       font-family: 'Sarabun', sans-serif;
-      background-color: #f1f5f9;
+      background-color: #fdfbff;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -78,13 +91,13 @@
       padding: 2rem !important;
     }
     .swal-bg-success {
-      background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
+      background: linear-gradient(135deg, #348a6e 0%, #45a987 100%) !important;
     }
     .swal-bg-warning {
-      background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%) !important;
+      background: linear-gradient(135deg, #b96c36 0%, #d98545 100%) !important;
     }
     .swal-bg-danger {
-      background: linear-gradient(135deg, #be123c 0%, #ef4444 100%) !important;
+      background: linear-gradient(135deg, #b83f66 0%, #de648e 100%) !important;
     }
     .swal-scan-fullscreen .swal2-timer-progress-bar {
       background: rgba(255, 255, 255, 0.75) !important;
@@ -147,6 +160,15 @@
       }
     }
 
+    /* Pastel & Cute */
+    h1, h2, h3, h4 { font-family: 'Mali', 'Sarabun', sans-serif; }
+    #print-a4-area h1, #print-a4-area h2, #print-a4-area h3 { font-family: 'Sarabun', sans-serif; }
+    .pastel-hero { background: linear-gradient(135deg, #ede9fd 0%, #ffe6ee 55%, #ffeedd 100%); }
+    .twin svg { width: 100%; height: 100%; display: block; }
+    .twin-float { animation: twin-float 3.2s ease-in-out infinite; }
+    @keyframes twin-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @media (prefers-reduced-motion: reduce) { .twin-float { animation: none; } }
+
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -171,6 +193,16 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <!-- Guest Buttons (Shown when logged out) -->
+        <div id="nav-guest-area" class="flex items-center gap-2">
+          <button onclick="openOrderPage()" class="px-3 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-box-open"></i><span class="hidden sm:inline">แพ็กเกจ</span>
+          </button>
+          <button onclick="openLogin('login')" class="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-right-to-bracket"></i><span>เข้าสู่ระบบ</span>
+          </button>
+        </div>
+
         <!-- User Pill & Logout (Shown when logged in) -->
         <div id="nav-user-area" class="hidden flex items-center gap-2">
           <div class="hidden sm:flex flex-col items-end leading-tight">
@@ -196,17 +228,139 @@
   ===================================================================== -->
   <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5 pb-20">
 
+    <!-- 0. HOME (LANDING) VIEW -->
+    <section id="view-home" class="hidden space-y-10">
+      <div class="pastel-hero rounded-3xl text-slate-800 px-5 py-10 sm:px-10 sm:py-14 text-center">
+        <div class="flex justify-center items-end gap-2 mb-5" aria-hidden="true">
+          <div class="twin twin-float w-20 h-20 sm:w-24 sm:h-24" data-twin="cat:happy"></div>
+          <div class="twin twin-float w-28 h-28 sm:w-32 sm:h-32" data-twin="bunny:star" style="animation-delay:.5s"></div>
+          <div class="twin twin-float w-20 h-20 sm:w-24 sm:h-24" data-twin="bear:happy" style="animation-delay:1s"></div>
+        </div>
+        <h2 class="text-2xl sm:text-4xl font-extrabold leading-snug">ระบบบันทึกกิจกรรมโรงเรียน</h2>
+        <p class="mt-3 text-slate-600 text-sm sm:text-lg max-w-2xl mx-auto">เช็คชื่อกิจกรรมด้วยบัตร RFID, QR Code หรือรหัสนักเรียน บันทึกลง Google Sheet ของโรงเรียน พร้อมแดชบอร์ดสรุปผลและส่งออก Excel</p>
+        <div class="mt-7 flex flex-col sm:flex-row justify-center gap-3">
+          <button onclick="openOrderPage()" class="px-7 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold">
+            <i class="fa-solid fa-box-open mr-1.5"></i>ดูแพ็กเกจ / สั่งซื้อ
+          </button>
+          <button onclick="openLogin('login')" class="px-7 py-3 rounded-xl bg-white hover:bg-blue-50 text-blue-800 font-bold">
+            <i class="fa-solid fa-right-to-bracket mr-1.5"></i>เข้าสู่ระบบใช้งาน
+          </button>
+        </div>
+        <button onclick="openLogin('direct')" class="mt-4 text-sm text-blue-700 underline underline-offset-4 hover:text-blue-900">ครู / นักเรียน เข้าใช้งานที่นี่</button>
+      </div>
+
+      <div>
+        <h3 class="text-xl font-extrabold text-slate-900 text-center mb-5">ความสามารถของระบบ</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <i class="fa-solid fa-id-card text-2xl text-blue-600"></i>
+            <h4 class="font-bold mt-3">เช็คชื่อได้ 3 วิธี</h4>
+            <p class="text-sm text-slate-500 mt-1">แตะบัตร RFID สแกน QR Code ด้วยกล้อง หรือกรอกรหัส/ค้นหาชื่อ พร้อมเสียงแจ้งเตือน</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <i class="fa-solid fa-list-check text-2xl text-emerald-600"></i>
+            <h4 class="font-bold mt-3">เงื่อนไขกิจกรรมยืดหยุ่น</h4>
+            <p class="text-sm text-slate-500 mt-1">เช็คครั้งเดียว รายวัน เข้า-ออก หรือเช็คละหมาดเลือกรอบได้ และป้องกันการเช็คซ้ำ</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <i class="fa-solid fa-chart-pie text-2xl text-indigo-600"></i>
+            <h4 class="font-bold mt-3">แดชบอร์ด & Excel</h4>
+            <p class="text-sm text-slate-500 mt-1">สรุปรายวัน รายเดือน รายภาคเรียน แยกตามระดับชั้น ดาวน์โหลดเป็นไฟล์ .xlsx</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <i class="fa-solid fa-user-graduate text-2xl text-purple-600"></i>
+            <h4 class="font-bold mt-3">หน้าสำหรับนักเรียน</h4>
+            <p class="text-sm text-slate-500 mt-1">นักเรียนดูการเข้าร่วมของตนเอง และเปรียบเทียบกับเพื่อนในระดับชั้นเดียวกัน</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <i class="fa-solid fa-users-gear text-2xl text-amber-600"></i>
+            <h4 class="font-bold mt-3">แยกสิทธิ์ผู้ใช้งาน</h4>
+            <p class="text-sm text-slate-500 mt-1">แอดมินโรงเรียน ครู สภานักเรียน และนักเรียน เห็นเมนูตามหน้าที่ของตน</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <i class="fa-solid fa-table text-2xl text-green-600"></i>
+            <h4 class="font-bold mt-3">ใช้ Google Sheet ของโรงเรียน</h4>
+            <p class="text-sm text-slate-500 mt-1">ดึงรายชื่อครูและนักเรียนจากชีท และสร้างแผ่นงานกิจกรรมให้อัตโนมัติ</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
+        <h3 class="text-xl font-extrabold text-slate-900 text-center mb-5">เริ่มใช้งานใน 3 ขั้นตอน</h3>
+        <ol class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm text-center">
+          <li><span class="inline-flex w-9 h-9 rounded-full bg-blue-600 text-white font-bold items-center justify-center">1</span><p class="font-bold mt-2">สั่งซื้อแพ็กเกจ</p><p class="text-slate-500">รับรหัสอ้างอิงจากผู้ดูแลระบบ</p></li>
+          <li><span class="inline-flex w-9 h-9 rounded-full bg-blue-600 text-white font-bold items-center justify-center">2</span><p class="font-bold mt-2">สมัครสมาชิก</p><p class="text-slate-500">ยืนยันด้วย OTP ทางอีเมลโรงเรียน</p></li>
+          <li><span class="inline-flex w-9 h-9 rounded-full bg-blue-600 text-white font-bold items-center justify-center">3</span><p class="font-bold mt-2">เชื่อม Google Sheet</p><p class="text-slate-500">สร้างกิจกรรมและเริ่มเช็คชื่อ</p></li>
+        </ol>
+      </div>
+
+      <div class="text-center">
+        <h3 class="text-xl font-extrabold text-slate-900">ช่องทางร้านของเรา</h3>
+        <p class="text-sm text-slate-500 mb-4">สั่งซื้อหรือสอบถามได้ตามช่องทางที่สะดวก (เปิดในแท็บใหม่)</p>
+        <div class="shop-links flex flex-wrap justify-center gap-3"></div>
+      </div>
+    </section>
+
+    <!-- 0.1 ORDER VIEW -->
+    <section id="view-order" class="hidden max-w-5xl mx-auto space-y-6">
+      <div class="flex items-center gap-3">
+        <button onclick="showView('home')" aria-label="กลับหน้าแรก" class="w-10 h-10 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">แพ็กเกจและสั่งซื้อ</h2>
+          <p class="text-sm text-slate-500">เลือกแพ็กเกจ แล้วกรอกข้อมูลเพื่อให้เจ้าหน้าที่ติดต่อกลับ</p>
+        </div>
+      </div>
+
+      <div id="package-list" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+      <form id="form-order" onsubmit="submitOrder(event)" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-4">
+        <h3 class="font-bold text-lg"><i class="fa-solid fa-cart-shopping text-blue-600 mr-1.5"></i>แบบฟอร์มสั่งซื้อ</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label class="block text-sm font-semibold">แพ็กเกจ *
+            <select id="order-package" required onchange="highlightPackage()" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-normal"></select>
+          </label>
+          <label class="block text-sm font-semibold">ชื่อโรงเรียน *
+            <input id="order-school" required maxlength="150" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 font-normal" />
+          </label>
+          <label class="block text-sm font-semibold">ชื่อผู้ติดต่อ *
+            <input id="order-contact" required maxlength="100" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 font-normal" />
+          </label>
+          <label class="block text-sm font-semibold">เบอร์โทร *
+            <input id="order-phone" type="tel" required maxlength="20" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 font-normal" />
+          </label>
+          <label class="block text-sm font-semibold sm:col-span-2">อีเมล *
+            <input id="order-email" type="email" required maxlength="120" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 font-normal" />
+          </label>
+          <label class="block text-sm font-semibold sm:col-span-2">หมายเหตุ
+            <textarea id="order-note" rows="3" maxlength="500" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 font-normal"></textarea>
+          </label>
+        </div>
+        <input type="text" id="order-website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hidden" />
+        <p class="text-xs text-slate-500">ข้อมูลที่กรอกใช้เพื่อติดต่อกลับเรื่องการสั่งซื้อเท่านั้น</p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md">
+          <i class="fa-solid fa-paper-plane mr-1.5"></i>ส่งคำสั่งซื้อ
+        </button>
+      </form>
+
+      <div class="text-center">
+        <p class="font-bold text-slate-700 mb-3">หรือสั่งซื้อผ่านช่องทางร้าน</p>
+        <div class="shop-links flex flex-wrap justify-center gap-3"></div>
+      </div>
+    </section>
+
     <!-- 1. AUTH VIEW -->
     <section id="view-auth" class="hidden max-w-lg mx-auto mt-4">
+      <button onclick="showView('home')" class="mb-3 text-sm font-semibold text-slate-600 hover:text-blue-700">
+        <i class="fa-solid fa-arrow-left mr-1"></i>กลับหน้าแรก
+      </button>
       <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
         <!-- Header Hero -->
-        <div class="bg-gradient-to-br from-blue-700 via-indigo-700 to-blue-900 p-6 text-white text-center relative overflow-hidden">
-          <div class="absolute -right-8 -top-8 w-32 h-32 bg-white/10 rounded-full blur-xl"></div>
-          <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/25 shadow-lg">
-            <i class="fa-solid fa-qrcode text-3xl"></i>
-          </div>
-          <h2 class="text-xl sm:text-2xl font-extrabold">ระบบบันทึกกิจกรรมโรงเรียน</h2>
-          <p class="text-blue-100 text-sm mt-1">เช็คชื่อรวดเร็วด้วย RFID, QR Code และแดชบอร์ดครบวงจร</p>
+        <div class="pastel-hero p-6 text-center">
+          <div class="twin twin-float w-24 h-24 mx-auto mb-2" data-twin="chick:happy" aria-hidden="true"></div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800">ระบบบันทึกกิจกรรมโรงเรียน</h2>
+          <p class="text-slate-600 text-sm mt-1">เช็คชื่อรวดเร็วด้วย RFID, QR Code และแดชบอร์ดครบวงจร</p>
         </div>
 
         <!-- Auth Mode Tabs -->
@@ -763,36 +917,47 @@
     <!-- 6. STUDENT PORTAL VIEW (PEER COMPARISON) -->
     <section id="view-student" class="hidden space-y-5">
       <!-- Profile Banner -->
-      <div class="bg-gradient-to-br from-blue-700 via-indigo-700 to-purple-800 rounded-2xl p-5 sm:p-7 text-white shadow-lg">
+      <div class="pastel-hero rounded-2xl p-5 sm:p-7 text-slate-800">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-4">
-            <img id="stu-photo" src="" alt="" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-white/40 bg-white/10 hidden" />
-            <div id="stu-avatar-fallback" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/20 flex items-center justify-center text-3xl border border-white/30">
-              <i class="fa-solid fa-user-graduate"></i>
+            <img id="stu-photo" src="" alt="" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-white bg-white hidden" />
+            <div id="stu-avatar-fallback" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/70 flex items-center justify-center p-1 twin">
+              
             </div>
             <div>
-              <span id="stu-school-name" class="text-xs px-2.5 py-0.5 rounded-full bg-white/20 font-semibold"></span>
+              <span id="stu-school-name" class="text-xs px-2.5 py-0.5 rounded-full bg-white/80 font-semibold"></span>
               <h2 id="stu-name" class="text-xl sm:text-2xl font-extrabold mt-1"></h2>
-              <p class="text-sm text-blue-100">
+              <p class="text-sm text-slate-600">
                 รหัส: <b id="stu-id"></b> | ระดับชั้น: <b id="stu-grade"></b>
               </p>
             </div>
           </div>
 
           <div class="flex flex-wrap gap-2">
-            <select id="stu-filter-year" onchange="loadStudentPortalData()" class="px-3 py-2 rounded-xl bg-white/15 border border-white/30 text-white text-sm font-semibold outline-none">
+            <select id="stu-filter-year" onchange="loadStudentPortalData()" class="px-3 py-2 rounded-xl bg-white border border-white text-slate-700 text-sm font-semibold outline-none">
               <option value="" class="text-slate-800">ทุกปีการศึกษา</option>
               <option value="2568" class="text-slate-800">ปี 2568</option>
               <option value="2569" class="text-slate-800">ปี 2569</option>
               <option value="2570" class="text-slate-800">ปี 2570</option>
             </select>
-            <select id="stu-filter-semester" onchange="loadStudentPortalData()" class="px-3 py-2 rounded-xl bg-white/15 border border-white/30 text-white text-sm font-semibold outline-none">
+            <select id="stu-filter-semester" onchange="loadStudentPortalData()" class="px-3 py-2 rounded-xl bg-white border border-white text-slate-700 text-sm font-semibold outline-none">
               <option value="" class="text-slate-800">ทุกภาคเรียน</option>
               <option value="1" class="text-slate-800">เทอม 1</option>
               <option value="2" class="text-slate-800">เทอม 2</option>
               <option value="3" class="text-slate-800">ตลอดปี</option>
             </select>
           </div>
+        </div>
+      </div>
+
+      <!-- Digital Twin -->
+      <div id="twin-card" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+        <div id="twin-figure" class="twin twin-float w-32 h-32 shrink-0"></div>
+        <div class="flex-1 w-full">
+          <h3 class="font-bold text-slate-800">ฝาแฝดดิจิทัลของฉัน <span id="twin-level" class="ml-1 text-xs px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700"></span></h3>
+          <p id="twin-message" class="text-sm text-slate-600 mt-1"></p>
+          <div class="mt-3 h-3 rounded-full bg-blue-50 overflow-hidden"><div id="twin-energy-bar" class="h-full rounded-full bg-blue-400"></div></div>
+          <p class="text-xs text-slate-500 mt-1">พลังกิจกรรม <span id="twin-energy"></span>%</p>
         </div>
       </div>
 
@@ -865,7 +1030,7 @@
           <button onclick="superAdminRefreshAll()" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm">
             <i class="fa-solid fa-arrows-rotate mr-1"></i>ซิงค์สถิติทุกโรงเรียน
           </button>
-          <button onclick="openCreateRefCodeModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold text-sm shadow">
+          <button onclick="openCreateRefCodeModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-sm shadow">
             <i class="fa-solid fa-award mr-1.5"></i>สร้างรหัสอ้างอิง + ใบขอบคุณ A4
           </button>
         </div>
@@ -873,20 +1038,20 @@
 
       <!-- SuperAdmin KPIs -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="bg-gradient-to-br from-blue-600 to-blue-700 text-white p-5 rounded-2xl shadow-sm">
-          <div class="text-xs font-semibold text-blue-100">โรงเรียนทั้งหมด</div>
+        <div class="bg-blue-100 text-blue-800 p-5 rounded-2xl shadow-sm">
+          <div class="text-xs font-semibold text-blue-700">โรงเรียนทั้งหมด</div>
           <div id="sa-kpi-schools" class="text-3xl font-extrabold mt-1">0</div>
         </div>
-        <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 text-white p-5 rounded-2xl shadow-sm">
-          <div class="text-xs font-semibold text-indigo-100">ครูทั้งหมด</div>
+        <div class="bg-indigo-100 text-indigo-800 p-5 rounded-2xl shadow-sm">
+          <div class="text-xs font-semibold text-indigo-700">ครูทั้งหมด</div>
           <div id="sa-kpi-teachers" class="text-3xl font-extrabold mt-1">0</div>
         </div>
-        <div class="bg-gradient-to-br from-emerald-600 to-emerald-700 text-white p-5 rounded-2xl shadow-sm">
-          <div class="text-xs font-semibold text-emerald-100">นักเรียนทั้งหมด</div>
+        <div class="bg-emerald-100 text-emerald-800 p-5 rounded-2xl shadow-sm">
+          <div class="text-xs font-semibold text-emerald-700">นักเรียนทั้งหมด</div>
           <div id="sa-kpi-students" class="text-3xl font-extrabold mt-1">0</div>
         </div>
-        <div class="bg-gradient-to-br from-amber-500 to-orange-600 text-white p-5 rounded-2xl shadow-sm">
-          <div class="text-xs font-semibold text-amber-100">กิจกรรมทั้งหมด</div>
+        <div class="bg-amber-100 text-amber-800 p-5 rounded-2xl shadow-sm">
+          <div class="text-xs font-semibold text-amber-700">กิจกรรมทั้งหมด</div>
           <div id="sa-kpi-activities" class="text-3xl font-extrabold mt-1">0</div>
         </div>
       </div>
@@ -902,6 +1067,9 @@
           </button>
           <button onclick="switchSaTab('activities')" id="sa-tab-activities" class="px-5 py-3.5 border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">
             <i class="fa-solid fa-calendar-days mr-1.5"></i>กิจกรรมทั้งหมดในระบบ
+          </button>
+          <button onclick="switchSaTab('orders')" id="sa-tab-orders" class="px-5 py-3.5 border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">
+            <i class="fa-solid fa-cart-shopping mr-1.5"></i>คำสั่งซื้อ
           </button>
         </div>
 
@@ -956,6 +1124,23 @@
                 </tr>
               </thead>
               <tbody id="sa-activities-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <!-- SA Tab 4: Orders -->
+          <div id="sa-panel-orders" class="hidden overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 font-bold border-b">
+                <tr>
+                  <th class="px-4 py-3">เลขที่ / วันที่</th>
+                  <th class="px-4 py-3">แพ็กเกจ</th>
+                  <th class="px-4 py-3">โรงเรียน</th>
+                  <th class="px-4 py-3">ผู้ติดต่อ</th>
+                  <th class="px-4 py-3">หมายเหตุ</th>
+                  <th class="px-4 py-3">สถานะ</th>
+                </tr>
+              </thead>
+              <tbody id="sa-orders-body" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
@@ -1251,6 +1436,9 @@
         });
       }
 
+      if (appState.token) document.getElementById('nav-guest-area').classList.add('hidden');
+      loadPublicSite();
+
       // Parse URL parameters for direct links
       const linkParams = parseDirectLinkParams();
       if (linkParams.id) {
@@ -1261,6 +1449,11 @@
           return;
         } catch (err) {
           Swal.fire({ icon: 'error', title: 'ไม่สามารถเข้าสู่ระบบผ่านลิงก์ได้', text: err.message });
+          if (!appState.token) {
+            showView('auth');
+            switchAuthTab('direct');
+            return;
+          }
         }
       }
 
@@ -1273,9 +1466,16 @@
           return;
         } catch (e) {
           clearSession();
+          showView('auth');
+          return;
         }
       }
-      showView('auth');
+
+      // ลิงก์ตรง: ?page=login | register | direct | order
+      const page = new URL(window.location.href).searchParams.get('page');
+      if (['login', 'register', 'direct'].includes(page)) openLogin(page);
+      else if (page === 'order') openOrderPage();
+      else showView('home');
     });
 
     function parseDirectLinkParams() {
@@ -1322,7 +1522,7 @@
     function logout() {
       stopQrScanner();
       clearSession();
-      showView('auth');
+      showView('home');
     }
 
     function routeAfterLogin() {
@@ -1346,19 +1546,20 @@
     }
 
     function handleBrandClick() {
-      if (!appState.user) return;
+      if (!appState.user) return showView('home');
       routeAfterLogin();
     }
 
     function showView(viewName) {
       stopQrScanner();
-      const views = ['auth', 'setup', 'activities', 'scanner', 'dashboard', 'student', 'superadmin'];
+      const views = ['home', 'order', 'auth', 'setup', 'activities', 'scanner', 'dashboard', 'student', 'superadmin'];
       views.forEach(v => {
         const el = document.getElementById('view-' + v);
         if (el) el.classList.toggle('hidden', v !== viewName);
       });
       appState.currentView = viewName;
       renderSubNav();
+      window.scrollTo(0, 0);
     }
 
     function renderNavbarUser() {
@@ -1366,6 +1567,8 @@
       const area = document.getElementById('nav-user-area');
       const titleEl = document.getElementById('nav-app-title');
       const subEl = document.getElementById('nav-subtitle');
+
+      document.getElementById('nav-guest-area').classList.toggle('hidden', Boolean(u));
 
       if (!u) {
         area.classList.add('hidden');
@@ -1423,6 +1626,185 @@
         container.appendChild(btn);
       });
     }
+
+    // =========================================================================
+    // 4.1 HOME, PACKAGES & ORDER (ข้อมูลแก้ที่ SITE_CONFIG ใน Code.gs)
+    // =========================================================================
+    const SITE_CACHE_KEY = 'sat_site_v1';
+    const SHOP_CHANNELS = [
+      { key: 'shopee', label: 'Shopee', icon: 'fa-solid fa-bag-shopping', color: 'bg-orange-600' },
+      { key: 'lazada', label: 'Lazada', icon: 'fa-solid fa-store', color: 'bg-indigo-800' },
+      { key: 'facebook', label: 'Facebook', icon: 'fa-brands fa-facebook', color: 'bg-blue-600' },
+      { key: 'instagram', label: 'Instagram', icon: 'fa-brands fa-instagram', color: 'bg-pink-600' },
+      { key: 'line', label: 'LINE', icon: 'fa-brands fa-line', color: 'bg-green-600', optional: true }
+    ];
+    let siteData = { links: {}, packages: [] };
+
+    function openLogin(tab) {
+      if (appState.user) return routeAfterLogin();
+      showView('auth');
+      switchAuthTab(tab || 'login');
+    }
+
+    function openOrderPage() {
+      showView('order');
+      if (!siteData.packages.length) loadPublicSite();
+    }
+
+    async function loadPublicSite() {
+      // แสดงข้อมูลที่เคยโหลดไว้ก่อน แล้วค่อยอัปเดตจากเซิร์ฟเวอร์
+      try {
+        const cached = JSON.parse(localStorage.getItem(SITE_CACHE_KEY));
+        if (cached) siteData = cached;
+      } catch (e) { /* ไม่มีแคช */ }
+      renderShopLinks();
+      renderPackages();
+
+      try {
+        const res = await apiCall('getPublicSite', {}, false);
+        siteData = { links: res.links || {}, packages: res.packages || [] };
+        localStorage.setItem(SITE_CACHE_KEY, JSON.stringify(siteData));
+        renderShopLinks();
+        renderPackages();
+      } catch (e) {
+        if (!siteData.packages.length) {
+          document.getElementById('package-list').innerHTML =
+            '<p class="col-span-full text-center text-rose-600 py-6">โหลดข้อมูลแพ็กเกจไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ</p>';
+        }
+      }
+    }
+
+    function renderShopLinks() {
+      const html = SHOP_CHANNELS.map(c => {
+        const url = String(siteData.links[c.key] || '').trim();
+        const inner = `<i class="${c.icon} text-lg"></i>${c.label}`;
+        const cls = `${c.color} text-white font-bold px-5 py-3 rounded-xl shadow-sm hover:opacity-90 inline-flex items-center gap-2`;
+        if (/^https?:\/\//i.test(url)) {
+          return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="${cls}">${inner}</a>`;
+        }
+        return c.optional ? '' : `<button type="button" onclick="notifyNoLink()" class="${cls}">${inner}</button>`;
+      }).join('');
+      document.querySelectorAll('.shop-links').forEach(el => { el.innerHTML = html; });
+    }
+
+    function notifyNoLink() {
+      Swal.fire({ icon: 'info', title: 'ช่องทางนี้ยังไม่เปิดให้บริการ' });
+    }
+
+    function renderPackages() {
+      const list = document.getElementById('package-list');
+      const select = document.getElementById('order-package');
+      const chosen = select.value;
+      if (!siteData.packages.length) {
+        list.innerHTML = '<p class="col-span-full text-center text-slate-400 py-6">กำลังโหลดแพ็กเกจ...</p>';
+        return;
+      }
+      list.innerHTML = siteData.packages.map(p => `
+        <div data-package="${escapeHtml(p.id)}" class="bg-white rounded-2xl border-2 ${p.popular ? 'border-amber-400' : 'border-slate-200'} shadow-sm p-5 flex flex-col">
+          ${p.popular ? '<span class="self-start text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 mb-2">แนะนำ</span>' : ''}
+          <h3 class="font-extrabold text-lg">${escapeHtml(p.name)}</h3>
+          <p class="text-sm text-slate-500">${escapeHtml(p.description)}</p>
+          <p class="my-3 text-2xl font-extrabold text-blue-700">${Number(p.price) > 0
+            ? '฿' + Number(p.price).toLocaleString('th-TH') + ` <span class="text-sm font-semibold text-slate-500">${escapeHtml(p.unit)}</span>`
+            : 'สอบถามราคา'}</p>
+          <ul class="text-sm space-y-1.5 flex-1">
+            ${(p.features || []).map(f => `<li><i class="fa-solid fa-check text-emerald-600 mr-1.5"></i>${escapeHtml(f)}</li>`).join('')}
+          </ul>
+          <button type="button" onclick="choosePackage(this.closest('[data-package]').dataset.package)" class="mt-4 w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold">เลือกแพ็กเกจนี้</button>
+        </div>
+      `).join('');
+      select.innerHTML = '<option value="">-- เลือกแพ็กเกจ --</option>' +
+        siteData.packages.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
+      select.value = chosen;
+      highlightPackage();
+    }
+
+    function choosePackage(id) {
+      document.getElementById('order-package').value = id;
+      highlightPackage();
+      document.getElementById('form-order').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function highlightPackage() {
+      const id = document.getElementById('order-package').value;
+      document.querySelectorAll('[data-package]').forEach(card => {
+        card.classList.toggle('ring-4', card.dataset.package === id);
+        card.classList.toggle('ring-blue-300', card.dataset.package === id);
+      });
+    }
+
+    async function submitOrder(e) {
+      e.preventDefault();
+      const val = id => document.getElementById(id).value.trim();
+      try {
+        const res = await apiCall('createOrder', {
+          packageId: val('order-package'),
+          schoolName: val('order-school'),
+          contactName: val('order-contact'),
+          phone: val('order-phone'),
+          email: val('order-email'),
+          note: val('order-note'),
+          website: val('order-website')
+        });
+        document.getElementById('form-order').reset();
+        highlightPackage();
+        Swal.fire({ icon: 'success', title: 'ส่งคำสั่งซื้อแล้ว', text: `เลขที่ ${res.orderId} เจ้าหน้าที่จะติดต่อกลับ` });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ส่งคำสั่งซื้อไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    // =========================================================================
+    // 4.2 DIGITAL TWIN (ตัวการ์ตูน SVG วาดในระบบ ไม่ส่งข้อมูลออกภายนอก)
+    // =========================================================================
+    const TWIN_KINDS = ['bunny', 'bear', 'cat', 'chick'];
+
+    function twinKindFor(id) {
+      const seed = String(id).split('').reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+      return TWIN_KINDS[seed % TWIN_KINDS.length];
+    }
+
+    function twinSvg(kind, mood) {
+      const looks = {
+        bunny: { fill: '#ffe6ee', ears: '<ellipse cx="40" cy="28" rx="11" ry="26" fill="#ffe6ee"/><ellipse cx="80" cy="28" rx="11" ry="26" fill="#ffe6ee"/><ellipse cx="40" cy="28" rx="5" ry="18" fill="#fbaec7"/><ellipse cx="80" cy="28" rx="5" ry="18" fill="#fbaec7"/>' },
+        bear: { fill: '#f6d9bd', ears: '<circle cx="30" cy="40" r="15" fill="#f6d9bd"/><circle cx="90" cy="40" r="15" fill="#f6d9bd"/><circle cx="30" cy="40" r="7" fill="#fcc699"/><circle cx="90" cy="40" r="7" fill="#fcc699"/>' },
+        cat: { fill: '#ded7fa', ears: '<path d="M22 58 L26 18 L56 40Z" fill="#ded7fa"/><path d="M98 58 L94 18 L64 40Z" fill="#ded7fa"/><path d="M29 45 L31 28 L44 39Z" fill="#fbaec7"/><path d="M91 45 L89 28 L76 39Z" fill="#fbaec7"/>' },
+        chick: { fill: '#fff0a8', ears: '<path d="M60 36 Q50 12 62 14 Q60 22 70 18 Q72 28 60 36Z" fill="#fcc699"/>' }
+      };
+      const look = looks[kind] || looks.bunny;
+      const ink = '#4a3f5c';
+      const line = `fill="none" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"`;
+      const eyes = mood === 'sleepy'
+        ? `<path d="M37 68 q7 5 14 0 M69 68 q7 5 14 0" ${line}/>`
+        : `<circle cx="44" cy="68" r="6" fill="${ink}"/><circle cx="76" cy="68" r="6" fill="${ink}"/><circle cx="46" cy="66" r="2" fill="#fff"/><circle cx="78" cy="66" r="2" fill="#fff"/>`;
+      const mouth = kind === 'chick'
+        ? '<path d="M52 77 L68 77 L60 87Z" fill="#f5a96f"/>'
+        : (mood === 'sleepy' ? `<circle cx="60" cy="83" r="3.5" fill="${ink}"/>` : `<path d="M51 79 q9 10 18 0" ${line}/>`);
+      const extra = mood === 'star'
+        ? '<path d="M103 14 l4 9 10 1 -8 7 3 10 -9 -5 -9 5 3 -10 -8 -7 10 -1Z" fill="#ffd45e"/>'
+        : (mood === 'sleepy' ? '<text x="96" y="30" font-size="18" font-weight="700" fill="#9483d8">z</text><text x="108" y="16" font-size="13" font-weight="700" fill="#9483d8">z</text>' : '');
+      return `<svg viewBox="0 0 120 120" role="img" aria-label="ตัวการ์ตูนประจำตัว">${look.ears}<ellipse cx="60" cy="73" rx="45" ry="41" fill="${look.fill}"/><circle cx="31" cy="80" r="7" fill="#fbaec7" opacity=".6"/><circle cx="89" cy="80" r="7" fill="#fbaec7" opacity=".6"/>${eyes}${mouth}${extra}</svg>`;
+    }
+
+    function renderDigitalTwin(twin, studentId, avatarEl) {
+      const card = document.getElementById('twin-card');
+      const kind = twin ? twin.kind : twinKindFor(studentId);
+      avatarEl.innerHTML = twinSvg(kind, twin ? twin.mood : 'happy');
+      // ถ้า Code.gs ยังไม่เป็นเวอร์ชันใหม่ จะไม่มีข้อมูล twin
+      card.classList.toggle('hidden', !twin);
+      if (!twin) return;
+      document.getElementById('twin-figure').innerHTML = twinSvg(kind, twin.mood);
+      document.getElementById('twin-level').textContent = twin.level;
+      document.getElementById('twin-message').textContent = twin.message;
+      document.getElementById('twin-energy').textContent = twin.energy;
+      document.getElementById('twin-energy-bar').style.width = twin.energy + '%';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('[data-twin]').forEach(el => {
+        el.innerHTML = twinSvg(...el.dataset.twin.split(':'));
+      });
+    });
 
     // =========================================================================
     // 5. AUTHENTICATION HANDLERS
@@ -2053,7 +2435,9 @@
       Swal.fire({
         html: `
           <div class="text-center text-white select-none">
-            ${photoHtml || iconHtml}
+            ${photoHtml || (student
+              ? `<div class="twin w-36 h-36 mx-auto mb-3">${twinSvg(twinKindFor(student.id), status === 'success' ? 'star' : 'sleepy')}</div>`
+              : iconHtml)}
             ${photoHtml ? `<div class="text-lg font-bold uppercase tracking-widest opacity-90 mb-1">${status === 'success' ? 'SUCCESS' : 'WARNING'}</div>` : ''}
             <h2 class="text-3xl sm:text-5xl font-extrabold tracking-tight drop-shadow">${escapeHtml(title)}</h2>
             <p class="text-lg sm:text-xl text-white/95 mt-2 font-semibold">${escapeHtml(subtitle)}</p>
@@ -2328,8 +2712,8 @@
         data: {
           labels: grades.map(g => g.grade),
           datasets: [
-            { label: 'เข้าร่วมแล้ว (คน)', data: grades.map(g => g.attendedStudents), backgroundColor: '#2563eb', borderRadius: 6 },
-            { label: 'ทั้งหมด (คน)', data: grades.map(g => g.totalStudents), backgroundColor: '#e2e8f0', borderRadius: 6 }
+            { label: 'เข้าร่วมแล้ว (คน)', data: grades.map(g => g.attendedStudents), backgroundColor: '#ae9fea', borderRadius: 8 },
+            { label: 'ทั้งหมด (คน)', data: grades.map(g => g.totalStudents), backgroundColor: '#ede9fd', borderRadius: 8 }
           ]
         },
         options: { responsive: true, maintainAspectRatio: false }
@@ -2342,7 +2726,7 @@
           labels: roundEntries.map(e => e[0]),
           datasets: [{
             data: roundEntries.map(e => e[1]),
-            backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444']
+            backgroundColor: ['#ae9fea', '#97ddc1', '#fcc699', '#fbaec7', '#a9d4f5']
           }]
         },
         options: { responsive: true, maintainAspectRatio: false }
@@ -2445,6 +2829,7 @@
           img.classList.add('hidden');
           fallback.classList.remove('hidden');
         }
+        renderDigitalTwin(res.twin, st.id, fallback);
 
         document.getElementById('stu-kpi-my').textContent = `${sum.myAttendedActivities} / ${sum.totalActivities}`;
         document.getElementById('stu-kpi-pct').textContent = `เข้าร่วม ${sum.myParticipationPct}%`;
@@ -2462,7 +2847,7 @@
             datasets: [{
               label: 'จำนวนกิจกรรมที่เข้าร่วม',
               data: [sum.myAttendedActivities, sum.gradeAvgActivities, sum.gradeMaxActivities],
-              backgroundColor: ['#2563eb', '#6366f1', '#10b981'],
+              backgroundColor: ['#ae9fea', '#fbaec7', '#97ddc1'],
               borderRadius: 10
             }]
           },
@@ -2541,6 +2926,18 @@
     }
 
     function renderSuperAdminData(res) {
+      // Orders table
+      document.getElementById('sa-orders-body').innerHTML = (res.orders || []).map(o => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3"><b class="font-mono">${escapeHtml(o.orderId)}</b><div class="text-xs text-slate-400">${escapeHtml(String(o.createdAt).slice(0, 16).replace('T', ' '))}</div></td>
+          <td class="px-4 py-3">${escapeHtml(o.packageName)}</td>
+          <td class="px-4 py-3">${escapeHtml(o.schoolName)}</td>
+          <td class="px-4 py-3">${escapeHtml(o.contactName)}<div class="text-xs text-slate-500">${escapeHtml(o.phone)} | ${escapeHtml(o.email)}</div></td>
+          <td class="px-4 py-3">${escapeHtml(o.note || '-')}</td>
+          <td class="px-4 py-3">${escapeHtml(o.status)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">ยังไม่มีคำสั่งซื้อ</td></tr>';
+
       document.getElementById('sa-kpi-schools').textContent = res.totals.schools;
       document.getElementById('sa-kpi-teachers').textContent = res.totals.teachers;
       document.getElementById('sa-kpi-students').textContent = res.totals.students;
@@ -2604,7 +3001,7 @@
     }
 
     function switchSaTab(tab) {
-      ['schools', 'refcodes', 'activities'].forEach(t => {
+      ['schools', 'refcodes', 'activities', 'orders'].forEach(t => {
         document.getElementById('sa-tab-' + t).className = `px-5 py-3.5 border-b-2 whitespace-nowrap ${
           t === tab ? 'border-blue-600 text-blue-700 bg-white' : 'border-transparent text-slate-500 hover:text-slate-700'
         }`;
@@ -2696,7 +3093,7 @@
 
       const qrBox = document.getElementById('a4-qrcode');
       qrBox.innerHTML = '';
-      const registerUrl = window.location.origin + window.location.pathname;
+      const registerUrl = window.location.origin + window.location.pathname + '?page=register';
       new QRCode(qrBox, { text: registerUrl, width: 84, height: 84, colorDark: '#0f172a', colorLight: '#ffffff' });
 
       document.getElementById('a4-modal').classList.remove('hidden');
