@@ -1,0 +1,2743 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ระบบบันทึกกิจกรรมโรงเรียน | School Activity Pro</title>
+
+  <!-- Google Fonts: Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Sarabun', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- SweetAlert2 -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- HTML5 QR Code Scanner -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <!-- SheetJS for .xlsx Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/xlsx.full.min.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- QRCode.js for A4 Membership Certificate -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Fullscreen SweetAlert2 Scan Feedback Styles */
+    .swal2-container.swal-scan-container {
+      padding: 0 !important;
+    }
+    .swal2-popup.swal-scan-fullscreen {
+      width: 100vw !important;
+      max-width: 100vw !important;
+      min-height: 100vh !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      align-items: center !important;
+      color: #ffffff !important;
+      padding: 2rem !important;
+    }
+    .swal-bg-success {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
+    }
+    .swal-bg-warning {
+      background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%) !important;
+    }
+    .swal-bg-danger {
+      background: linear-gradient(135deg, #be123c 0%, #ef4444 100%) !important;
+    }
+    .swal-scan-fullscreen .swal2-timer-progress-bar {
+      background: rgba(255, 255, 255, 0.75) !important;
+      height: 6px !important;
+    }
+
+    /* QR Scanner Digital Zoom helper */
+    #qr-reader video {
+      transition: transform 0.25s ease;
+      border-radius: 0.75rem;
+      object-fit: cover !important;
+    }
+    #qr-reader.digital-zoom-2x video {
+      transform: scale(1.85);
+    }
+    #qr-reader {
+      overflow: hidden;
+      border-radius: 0.75rem;
+    }
+
+    /* A4 Premium Certificate Print Styles */
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      color: #0f172a;
+      position: relative;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+    @media screen and (max-width: 820px) {
+      .a4-preview-wrapper {
+        overflow-x: auto;
+      }
+    }
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+      body * {
+        visibility: hidden !important;
+      }
+      #print-a4-area, #print-a4-area * {
+        visibility: visible !important;
+      }
+      #print-a4-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        z-index: 99999 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800 antialiased">
+
+  <!-- =====================================================================
+       TOP NAVBAR
+  ===================================================================== -->
+  <header id="app-navbar" class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="handleBrandClick()">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shrink-0">
+          <i class="fa-solid fa-graduation-cap text-lg"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-bold text-slate-900 text-sm sm:text-base truncate leading-tight" id="nav-app-title">ระบบบันทึกกิจกรรมโรงเรียน</h1>
+          <p class="text-xs text-slate-500 truncate" id="nav-subtitle">School Activity Tracker Pro</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- User Pill & Logout (Shown when logged in) -->
+        <div id="nav-user-area" class="hidden flex items-center gap-2">
+          <div class="hidden sm:flex flex-col items-end leading-tight">
+            <span id="nav-user-name" class="text-sm font-semibold text-slate-800 max-w-[160px] truncate"></span>
+            <span id="nav-user-role" class="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold"></span>
+          </div>
+          <button onclick="logout()" class="px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span class="hidden sm:inline">ออก</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Role Sub-Navigation Bar -->
+    <nav id="role-subnav" class="hidden border-t border-slate-100 bg-slate-50/80">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-1 overflow-x-auto py-1.5 no-scrollbar" id="subnav-items"></div>
+    </nav>
+  </header>
+
+  <!-- =====================================================================
+       MAIN CONTAINER
+  ===================================================================== -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5 pb-20">
+
+    <!-- 1. AUTH VIEW -->
+    <section id="view-auth" class="hidden max-w-lg mx-auto mt-4">
+      <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+        <!-- Header Hero -->
+        <div class="bg-gradient-to-br from-blue-700 via-indigo-700 to-blue-900 p-6 text-white text-center relative overflow-hidden">
+          <div class="absolute -right-8 -top-8 w-32 h-32 bg-white/10 rounded-full blur-xl"></div>
+          <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/25 shadow-lg">
+            <i class="fa-solid fa-qrcode text-3xl"></i>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold">ระบบบันทึกกิจกรรมโรงเรียน</h2>
+          <p class="text-blue-100 text-sm mt-1">เช็คชื่อรวดเร็วด้วย RFID, QR Code และแดชบอร์ดครบวงจร</p>
+        </div>
+
+        <!-- Auth Mode Tabs -->
+        <div class="grid grid-cols-4 border-b border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold">
+          <button onclick="switchAuthTab('login')" id="auth-tab-login" class="py-3 px-1 text-center border-b-2 border-blue-600 text-blue-700 bg-white">
+            <i class="fa-solid fa-right-to-bracket block sm:inline sm:mr-1 mb-0.5 sm:mb-0"></i>เข้าสู่ระบบ
+          </button>
+          <button onclick="switchAuthTab('register')" id="auth-tab-register" class="py-3 px-1 text-center border-b-2 border-transparent text-slate-500 hover:text-slate-700">
+            <i class="fa-solid fa-user-plus block sm:inline sm:mr-1 mb-0.5 sm:mb-0"></i>สมัครสมาชิก
+          </button>
+          <button onclick="switchAuthTab('forgot')" id="auth-tab-forgot" class="py-3 px-1 text-center border-b-2 border-transparent text-slate-500 hover:text-slate-700">
+            <i class="fa-solid fa-key block sm:inline sm:mr-1 mb-0.5 sm:mb-0"></i>ลืมรหัสผ่าน
+          </button>
+          <button onclick="switchAuthTab('direct')" id="auth-tab-direct" class="py-3 px-1 text-center border-b-2 border-transparent text-slate-500 hover:text-slate-700">
+            <i class="fa-solid fa-id-card block sm:inline sm:mr-1 mb-0.5 sm:mb-0"></i>ครู/นักเรียน
+          </button>
+        </div>
+
+        <div class="p-5 sm:p-6">
+          <!-- Tab: Login -->
+          <form id="form-login" onsubmit="submitLogin(event)" class="space-y-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">อีเมลโรงเรียน / SuperAdmin</label>
+              <div class="relative">
+                <i class="fa-solid fa-envelope absolute left-3.5 top-3.5 text-slate-400"></i>
+                <input type="email" id="login-email" required placeholder="admin@school.ac.th"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">รหัสผ่าน</label>
+              <div class="relative">
+                <i class="fa-solid fa-lock absolute left-3.5 top-3.5 text-slate-400"></i>
+                <input type="password" id="login-password" required placeholder="••••••••"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold shadow-md transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-right-to-bracket"></i>เข้าสู่ระบบ
+            </button>
+          </form>
+
+          <!-- Tab: Register -->
+          <div id="panel-register" class="hidden space-y-4">
+            <form id="form-register-step1" onsubmit="submitRegisterRequestOtp(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">รหัสอ้างอิงจากผู้ดูแลระบบ <span class="text-rose-500">*</span></label>
+                <div class="relative">
+                  <i class="fa-solid fa-ticket absolute left-3.5 top-3.5 text-amber-500"></i>
+                  <input type="text" id="reg-refcode" required placeholder="เช่น SCH-AB12-CD34"
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 uppercase font-mono tracking-wider focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">ชื่อโรงเรียน / สถานศึกษา <span class="text-rose-500">*</span></label>
+                <div class="relative">
+                  <i class="fa-solid fa-school absolute left-3.5 top-3.5 text-slate-400"></i>
+                  <input type="text" id="reg-school-name" required placeholder="โรงเรียนตัวอย่างวิทยา"
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">อีเมลของโรงเรียน <span class="text-rose-500">*</span></label>
+                <div class="relative">
+                  <i class="fa-solid fa-envelope absolute left-3.5 top-3.5 text-slate-400"></i>
+                  <input type="email" id="reg-email" required placeholder="activity@school.ac.th"
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">กำหนดรหัสผ่าน (อย่างน้อย 6 ตัวอักษร) <span class="text-rose-500">*</span></label>
+                <div class="relative">
+                  <i class="fa-solid fa-lock absolute left-3.5 top-3.5 text-slate-400"></i>
+                  <input type="password" id="reg-password" required minlength="6" placeholder="••••••••"
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md transition">
+                <i class="fa-solid fa-paper-plane mr-1.5"></i>ขอรหัส OTP 6 หลักทางอีเมล
+              </button>
+            </form>
+
+            <!-- Register OTP Step 2 -->
+            <form id="form-register-step2" onsubmit="submitRegisterVerifyOtp(event)" class="hidden space-y-4">
+              <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-sm text-blue-800">
+                <i class="fa-solid fa-circle-info mr-1"></i>ระบบได้ส่งรหัส OTP 6 หลักไปยัง <b id="reg-otp-email-label"></b> แล้ว
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">กรอกรหัส OTP 6 หลัก</label>
+                <input type="text" id="reg-otp" required maxlength="6" pattern="[0-9]{6}" placeholder="000000"
+                  class="w-full text-center text-2xl font-mono tracking-[0.5em] py-3 rounded-xl border-2 border-blue-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+              </div>
+              <div class="flex gap-2">
+                <button type="button" onclick="resetRegisterStep()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-600 font-semibold">ย้อนกลับ</button>
+                <button type="submit" class="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md">
+                  <i class="fa-solid fa-check-double mr-1.5"></i>ยืนยัน OTP และสมัครสมาชิก
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Tab: Forgot Password -->
+          <div id="panel-forgot" class="hidden space-y-4">
+            <form id="form-forgot-step1" onsubmit="submitForgotRequestOtp(event)" class="space-y-4">
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">อีเมลที่ใช้สมัครสมาชิก</label>
+                <input type="email" id="forgot-email" required placeholder="activity@school.ac.th"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold shadow-md">
+                <i class="fa-solid fa-envelope-open-text mr-1.5"></i>ส่งรหัส OTP กู้คืนบัญชี
+              </button>
+            </form>
+
+            <form id="form-forgot-step2" onsubmit="submitForgotResetPassword(event)" class="hidden space-y-3.5">
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
+                กรุณากรอกรหัส OTP 6 หลักที่ได้รับทางอีเมล <b id="forgot-otp-email-label"></b>
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">รหัส OTP 6 หลัก</label>
+                <input type="text" id="forgot-otp" required maxlength="6" pattern="[0-9]{6}" placeholder="000000"
+                  class="w-full text-center text-2xl font-mono tracking-[0.5em] py-2.5 rounded-xl border-2 border-amber-300 outline-none" />
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</label>
+                <input type="password" id="forgot-new-pass" required minlength="6" placeholder="••••••••"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 outline-none" />
+              </div>
+              <div class="flex gap-2">
+                <button type="button" onclick="resetForgotStep()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-600 font-semibold">ย้อนกลับ</button>
+                <button type="submit" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">ตั้งรหัสผ่านใหม่</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Tab: Direct Access (Teacher / Council / Student) -->
+          <form id="panel-direct" onsubmit="submitDirectLogin(event)" class="hidden space-y-3.5">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+              <i class="fa-solid fa-link text-blue-600 mr-1"></i>
+              <b>ครู:</b> ใส่อีเมลครู (ไม่ต้องใส่รหัสโรงเรียนก็ได้) | <b>สภานักเรียน / นักเรียน:</b> ใส่รหัสโรงเรียน + รหัสนักเรียน
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">รหัสโรงเรียน (School ID)</label>
+              <input type="text" id="direct-school" placeholder="เช่น school01 (ครูเว้นว่างได้)"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">อีเมลครู หรือ รหัสนักเรียน <span class="text-rose-500">*</span></label>
+              <input type="text" id="direct-id" required placeholder="teacher@school.ac.th หรือ 65001"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md">
+              <i class="fa-solid fa-arrow-right-to-bracket mr-1.5"></i>เข้าใช้งานทันที
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SCHOOL SETUP / SETTINGS VIEW -->
+    <section id="view-setup" class="hidden max-w-3xl mx-auto space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900"><i class="fa-solid fa-sliders text-blue-600 mr-2"></i>ตั้งค่าฐานข้อมูล Google Sheet และลิงก์โรงเรียน</h2>
+            <p class="text-sm text-slate-500 mt-0.5">เชื่อมต่อ Google Sheet ของโรงเรียนเพื่อดึงข้อมูลครู นักเรียน และสร้างแผ่นงานกิจกรรมอัตโนมัติ</p>
+          </div>
+        </div>
+
+        <form onsubmit="submitSchoolConfig(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">ชื่อโรงเรียน</label>
+              <input type="text" id="cfg-school-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">รหัสโรงเรียนสำหรับสร้างลิงก์ (School ID) <span class="text-rose-500">*</span></label>
+              <input type="text" id="cfg-school-slug" required placeholder="เช่น smk01 (ภาษาอังกฤษ/ตัวเลข)"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono lowercase focus:ring-2 focus:ring-blue-500 outline-none" />
+              <p class="text-xs text-slate-400 mt-1">ใช้สำหรับต่อท้ายลิงก์นักเรียน เช่น ?school=<span id="slug-preview">smk01</span>&id=รหัสนักเรียน</p>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Google Sheet ID (หรือวางลิงก์ Google Sheet เต็มได้เลย) <span class="text-rose-500">*</span></label>
+            <input type="text" id="cfg-sheet-id" required placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            <p class="text-xs text-amber-700 mt-1"><i class="fa-solid fa-share-nodes mr-1"></i>อย่าลืมแชร์ Google Sheet นี้ให้บัญชีเจ้าของสคริปต์ GAS มีสิทธิ์ "ผู้แก้ไข (Editor)"</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">ชื่อแผ่นงานข้อมูลครู (Sheet Name) <span class="text-rose-500">*</span></label>
+              <input type="text" id="cfg-teacher-sheet" required value="ครู"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+              <p class="text-[11px] text-slate-400 mt-1">คอลัมน์: รหัส | ชื่อ-สกุล | ตำแหน่ง | ลิงค์รูปภาพ | อีเมล | เลขRFID</p>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">ชื่อแผ่นงานข้อมูลนักเรียน (Sheet Name) <span class="text-rose-500">*</span></label>
+              <input type="text" id="cfg-student-sheet" required value="นักเรียน"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
+              <p class="text-[11px] text-slate-400 mt-1">คอลัมน์: รหัส | ชื่อ-สกุล | ระดับชั้น | ตำแหน่ง(ทั่วไป/สภานักเรียน) | ลิงค์รูปภาพ | เลขRFID</p>
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-sm text-slate-700 bg-blue-50/70 p-3 rounded-xl border border-blue-100 cursor-pointer">
+            <input type="checkbox" id="cfg-auto-create" checked class="w-4 h-4 rounded text-blue-600" />
+            <span>สร้างแผ่นงานและหัวตารางให้อัตโนมัติหากยังไม่มีใน Google Sheet</span>
+          </label>
+
+          <div class="flex flex-col sm:flex-row gap-3 pt-2">
+            <button type="button" onclick="testSheetConnection()" class="px-5 py-3 rounded-xl border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold transition">
+              <i class="fa-solid fa-plug-circle-check mr-1.5"></i>ทดสอบการเชื่อมต่อ
+            </button>
+            <button type="submit" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold shadow-md transition">
+              <i class="fa-solid fa-floppy-disk mr-1.5"></i>บันทึกการตั้งค่าและไปหน้ากิจกรรม
+            </button>
+          </div>
+        </form>
+
+        <!-- Direct Links Box -->
+        <div id="cfg-links-box" class="hidden mt-6 pt-5 border-t border-slate-200 space-y-3">
+          <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-share-from-square text-indigo-600 mr-1.5"></i>ลิงก์ใช้งานโดยตรงสำหรับโรงเรียนของคุณ</h3>
+          <div class="grid grid-cols-1 gap-3 text-xs sm:text-sm">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-700">ลิงก์สำหรับครู (เช็คกิจกรรม & ดูแดชบอร์ด):</div>
+                <code id="link-teacher-example" class="text-blue-700 break-all"></code>
+              </div>
+              <button onclick="copyTextById('link-teacher-example')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold shrink-0">
+                <i class="fa-regular fa-copy mr-1"></i>คัดลอก
+              </button>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-700">ลิงก์สำหรับนักเรียน & สภานักเรียน:</div>
+                <code id="link-student-example" class="text-emerald-700 break-all"></code>
+              </div>
+              <button onclick="copyTextById('link-student-example')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold shrink-0">
+                <i class="fa-regular fa-copy mr-1"></i>คัดลอก
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ACTIVITIES LIST VIEW -->
+    <section id="view-activities" class="hidden space-y-5">
+      <!-- Top Action & Filter Bar -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-calendar-check text-blue-600"></i>รายการกิจกรรมทั้งหมด
+            </h2>
+            <p class="text-sm text-slate-500">เลือกกิจกรรมเพื่อเริ่มสแกนเช็คชื่อ หรือเปิดดูแดชบอร์ดสรุปผล (แสดงล่าสุดอยู่บนสุด)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-create-activity" onclick="openCreateActivityModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold shadow-sm transition flex items-center gap-2">
+              <i class="fa-solid fa-plus-circle"></i>เพิ่มกิจกรรมใหม่
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">กรองปีการศึกษา</label>
+            <select id="filter-year" onchange="loadActivities()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+              <option value="">ทุกปีการศึกษา</option>
+              <option value="2568">2568</option>
+              <option value="2569">2569</option>
+              <option value="2570">2570</option>
+              <option value="2571">2571</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">กรองภาคเรียน</label>
+            <select id="filter-semester" onchange="loadActivities()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+              <option value="">ทุกภาคเรียน</option>
+              <option value="1">ภาคเรียนที่ 1</option>
+              <option value="2">ภาคเรียนที่ 2</option>
+              <option value="3">ภาคฤดูร้อน / ตลอดปี</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">ค้นหาชื่อกิจกรรม</label>
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-sm"></i>
+              <input type="text" id="filter-search" oninput="renderActivitiesGrid()" placeholder="พิมพ์ชื่อกิจกรรม..."
+                class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activities Cards Grid -->
+      <div id="activities-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- 4. ACTIVITY SCANNER VIEW -->
+    <section id="view-scanner" class="hidden space-y-4">
+      <!-- Scanner Header -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <button onclick="exitScannerView()" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="scan-act-title" class="text-lg sm:text-xl font-bold text-slate-900"></h2>
+                <span id="scan-act-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 font-bold"></span>
+              </div>
+              <p id="scan-act-meta" class="text-xs sm:text-sm text-slate-500 mt-0.5"></p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Preload & Sync Status -->
+            <span id="scan-preload-status" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
+              <i class="fa-solid fa-database mr-1"></i>พร้อมเช็ค <span id="scan-student-count">0</span> คน
+            </span>
+            <span id="scan-sync-status" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">
+              <i class="fa-solid fa-cloud-check mr-1"></i>ซิงค์แล้ว
+            </span>
+            <button onclick="testSoundsPopup()" title="ทดสอบเสียงเตือน" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+              <i class="fa-solid fa-volume-high mr-1"></i>ทดสอบเสียง
+            </button>
+          </div>
+        </div>
+
+        <!-- Date & Round Selector -->
+        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col md:flex-row md:items-center gap-3">
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-bold text-slate-600 shrink-0"><i class="fa-regular fa-calendar mr-1"></i>วันที่เช็ค:</label>
+            <input type="date" id="scan-date" onchange="onScanDateOrRoundChange()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-semibold outline-none" />
+          </div>
+          <div class="flex-1 flex flex-wrap items-center gap-2" id="scan-round-pills"></div>
+        </div>
+      </div>
+
+      <!-- 3 Scan Method Tabs -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="grid grid-cols-3 border-b border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold">
+            <button onclick="switchScanMethod('rfid')" id="scan-tab-rfid" class="py-3.5 px-2 text-center border-b-2 border-blue-600 text-blue-700 bg-white">
+              <i class="fa-solid fa-wifi block sm:inline sm:mr-1.5 mb-0.5 sm:mb-0"></i>แตะบัตร RFID
+            </button>
+            <button onclick="switchScanMethod('qr')" id="scan-tab-qr" class="py-3.5 px-2 text-center border-b-2 border-transparent text-slate-500 hover:text-slate-700">
+              <i class="fa-solid fa-qrcode block sm:inline sm:mr-1.5 mb-0.5 sm:mb-0"></i>สแกน QR Code
+            </button>
+            <button onclick="switchScanMethod('manual')" id="scan-tab-manual" class="py-3.5 px-2 text-center border-b-2 border-transparent text-slate-500 hover:text-slate-700">
+              <i class="fa-solid fa-keyboard block sm:inline sm:mr-1.5 mb-0.5 sm:mb-0"></i>กรอกรหัส
+            </button>
+          </div>
+
+          <div class="p-4 sm:p-6">
+            <!-- 3.1.1 RFID -->
+            <div id="scan-panel-rfid" class="space-y-4">
+              <div class="p-5 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-dashed border-blue-300 text-center">
+                <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-lg animate-pulse">
+                  <i class="fa-solid fa-id-badge text-2xl"></i>
+                </div>
+                <h3 class="font-bold text-slate-800 text-lg">พร้อมรับสัญญาณบัตร RFID</h3>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">แตะบัตรที่เครื่องอ่าน RFID ได้ทันที (ค้นหาจากข้อมูลนักเรียนที่โหลดไว้ล่วงหน้าในเสี้ยววินาที)</p>
+
+                <form onsubmit="submitRfidScan(event)" class="mt-4 max-w-md mx-auto">
+                  <input type="text" id="rfid-input" autocomplete="off" placeholder="แตะบัตรที่นี่ หรือพิมพ์เลข RFID แล้ว Enter"
+                    class="w-full text-center text-lg font-mono py-3.5 px-4 rounded-xl border-2 border-blue-400 bg-white focus:ring-4 focus:ring-blue-200 outline-none shadow-inner" />
+                </form>
+
+                <label class="inline-flex items-center gap-2 mt-3 text-xs font-semibold text-slate-600 cursor-pointer">
+                  <input type="checkbox" id="rfid-autofocus" checked class="w-4 h-4 rounded text-blue-600" />
+                  <span>ดึงโฟกัสช่องแตะบัตรอัตโนมัติ (ทำงานต่อเนื่องทันที)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 3.1.2 HTML5 QR Code -->
+            <div id="scan-panel-qr" class="hidden space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-1 min-w-[180px]">
+                  <select id="qr-camera-select" onchange="changeQrCamera()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white outline-none"></select>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="toggleQrFacingMode()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">
+                    <i class="fa-solid fa-camera-rotate mr-1"></i>สลับกล้อง
+                  </button>
+                  <button type="button" id="btn-qr-zoom" onclick="toggleQrZoom()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">
+                    <i class="fa-solid fa-magnifying-glass-plus mr-1"></i>ซูม x1
+                  </button>
+                </div>
+              </div>
+
+              <div class="relative bg-slate-900 rounded-xl overflow-hidden min-h-[280px] flex items-center justify-center">
+                <div id="qr-reader" class="w-full"></div>
+                <div id="qr-zoom-badge" class="hidden absolute top-3 right-3 px-2.5 py-1 rounded-full bg-blue-600/90 text-white text-xs font-bold shadow">
+                  ZOOM 2x
+                </div>
+              </div>
+
+              <div class="flex justify-center gap-2">
+                <button type="button" id="btn-start-qr" onclick="startQrScanner()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">
+                  <i class="fa-solid fa-video mr-1"></i>เปิดกล้องสแกน
+                </button>
+                <button type="button" id="btn-stop-qr" onclick="stopQrScanner()" class="hidden px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">
+                  <i class="fa-solid fa-video-slash mr-1"></i>ปิดกล้อง
+                </button>
+              </div>
+            </div>
+
+            <!-- 3.1.3 Manual Student ID -->
+            <div id="scan-panel-manual" class="hidden space-y-4">
+              <form onsubmit="submitManualScan(event)" class="space-y-3">
+                <label class="block text-sm font-bold text-slate-700">กรอกรหัสนักเรียน (หรือพิมพ์ชื่อเพื่อค้นหา)</label>
+                <div class="flex gap-2">
+                  <input type="text" id="manual-student-input" oninput="filterManualSuggestions()" placeholder="พิมพ์รหัสนักเรียน หรือชื่อ-สกุล..."
+                    class="flex-1 px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-blue-500 outline-none text-base" />
+                  <button type="submit" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow">
+                    <i class="fa-solid fa-check mr-1"></i>เช็คชื่อ
+                  </button>
+                </div>
+              </form>
+              <div id="manual-suggestions" class="divide-y divide-slate-100 max-h-64 overflow-y-auto rounded-xl border border-slate-200"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Recent Check-in Feed -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-slate-800"><i class="fa-solid fa-clock-rotate-left text-indigo-600 mr-1.5"></i>ประวัติการเช็คชื่อล่าสุด</h3>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">รอบนี้: <span id="scan-round-counter">0</span> คน</span>
+          </div>
+          <div id="scan-recent-list" class="space-y-2 max-h-[380px] overflow-y-auto pr-1 flex-1">
+            <div class="text-center text-slate-400 text-sm py-10">ยังไม่มีรายการเช็คชื่อ</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. TEACHER / ADMIN DASHBOARD VIEW -->
+    <section id="view-dashboard" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <button onclick="showView('activities')" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">แดชบอร์ดสรุปผลกิจกรรม</h2>
+              <p id="dash-subtitle" class="text-sm text-slate-500">วิเคราะห์ข้อมูลรายวัน รายเดือน รายภาคเรียน และส่งออก Excel</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="exportDashboardXlsx()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm text-sm flex items-center gap-2">
+              <i class="fa-solid fa-file-excel"></i>ดาวน์โหลด .xlsx
+            </button>
+          </div>
+        </div>
+
+        <!-- Dashboard Filter Bar -->
+        <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">เลือกกิจกรรม</label>
+            <select id="dash-activity-select" onchange="loadDashboardData()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">ช่วงเวลาที่ดู</label>
+            <select id="dash-period-type" onchange="onDashPeriodChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+              <option value="semester">รายภาคเรียน (ทั้งหมดของกิจกรรม)</option>
+              <option value="daily">รายวัน</option>
+              <option value="monthly">รายเดือน</option>
+            </select>
+          </div>
+          <div id="dash-date-wrap" class="hidden">
+            <label class="block text-xs font-semibold text-slate-500 mb-1">เลือกวันที่</label>
+            <input type="date" id="dash-filter-date" onchange="loadDashboardData()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
+          </div>
+          <div id="dash-month-wrap" class="hidden">
+            <label class="block text-xs font-semibold text-slate-500 mb-1">เลือกเดือน</label>
+            <input type="month" id="dash-filter-month" onchange="loadDashboardData()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
+          </div>
+          <div class="flex items-end">
+            <button onclick="loadDashboardData()" class="w-full py-2 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm">
+              <i class="fa-solid fa-rotate mr-1"></i>อัปเดตข้อมูล
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">นักเรียนทั้งหมด</div>
+          <div id="dash-kpi-total" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">เข้าร่วมแล้ว (คน)</div>
+          <div id="dash-kpi-attended" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">จำนวนเช็คชื่อสะสม (ครั้ง)</div>
+          <div id="dash-kpi-logs" class="text-2xl sm:text-3xl font-extrabold text-blue-600 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">อัตราการเข้าร่วม</div>
+          <div id="dash-kpi-pct" class="text-2xl sm:text-3xl font-extrabold text-indigo-600 mt-1">0%</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-slate-800 text-sm mb-3"><i class="fa-solid fa-chart-column text-blue-600 mr-1.5"></i>จำนวนผู้เข้าร่วมแยกตามระดับชั้น</h3>
+          <div class="h-64"><canvas id="chart-dash-grade"></canvas></div>
+        </div>
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-slate-800 text-sm mb-3"><i class="fa-solid fa-chart-pie text-indigo-600 mr-1.5"></i>สัดส่วนตามรอบการเช็ค</h3>
+          <div class="h-64"><canvas id="chart-dash-round"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Logs Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h3 class="font-bold text-slate-800">รายละเอียดการเช็คชื่อ</h3>
+          <input type="text" id="dash-table-search" oninput="renderDashboardTable()" placeholder="ค้นหารหัส / ชื่อ / ชั้น..."
+            class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm outline-none sm:w-64" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">วันที่</th>
+                <th class="px-4 py-3">เวลา</th>
+                <th class="px-4 py-3">รหัสนักเรียน</th>
+                <th class="px-4 py-3">ชื่อ-สกุล</th>
+                <th class="px-4 py-3">ระดับชั้น</th>
+                <th class="px-4 py-3">รอบ</th>
+                <th class="px-4 py-3">วิธีเช็ค</th>
+                <th class="px-4 py-3">ผู้บันทึก</th>
+              </tr>
+            </thead>
+            <tbody id="dash-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. STUDENT PORTAL VIEW (PEER COMPARISON) -->
+    <section id="view-student" class="hidden space-y-5">
+      <!-- Profile Banner -->
+      <div class="bg-gradient-to-br from-blue-700 via-indigo-700 to-purple-800 rounded-2xl p-5 sm:p-7 text-white shadow-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <img id="stu-photo" src="" alt="" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-white/40 bg-white/10 hidden" />
+            <div id="stu-avatar-fallback" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/20 flex items-center justify-center text-3xl border border-white/30">
+              <i class="fa-solid fa-user-graduate"></i>
+            </div>
+            <div>
+              <span id="stu-school-name" class="text-xs px-2.5 py-0.5 rounded-full bg-white/20 font-semibold"></span>
+              <h2 id="stu-name" class="text-xl sm:text-2xl font-extrabold mt-1"></h2>
+              <p class="text-sm text-blue-100">
+                รหัส: <b id="stu-id"></b> | ระดับชั้น: <b id="stu-grade"></b>
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <select id="stu-filter-year" onchange="loadStudentPortalData()" class="px-3 py-2 rounded-xl bg-white/15 border border-white/30 text-white text-sm font-semibold outline-none">
+              <option value="" class="text-slate-800">ทุกปีการศึกษา</option>
+              <option value="2568" class="text-slate-800">ปี 2568</option>
+              <option value="2569" class="text-slate-800">ปี 2569</option>
+              <option value="2570" class="text-slate-800">ปี 2570</option>
+            </select>
+            <select id="stu-filter-semester" onchange="loadStudentPortalData()" class="px-3 py-2 rounded-xl bg-white/15 border border-white/30 text-white text-sm font-semibold outline-none">
+              <option value="" class="text-slate-800">ทุกภาคเรียน</option>
+              <option value="1" class="text-slate-800">เทอม 1</option>
+              <option value="2" class="text-slate-800">เทอม 2</option>
+              <option value="3" class="text-slate-800">ตลอดปี</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Comparison KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">กิจกรรมที่เข้าร่วม</div>
+          <div id="stu-kpi-my" class="text-2xl font-extrabold text-blue-600 mt-1">0 / 0</div>
+          <div id="stu-kpi-pct" class="text-xs text-slate-400 mt-0.5">0%</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">ค่าเฉลี่ยเพื่อนระดับชั้นเดียวกัน</div>
+          <div id="stu-kpi-avg" class="text-2xl font-extrabold text-indigo-600 mt-1">0</div>
+          <div class="text-xs text-slate-400 mt-0.5">กิจกรรม / คน</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">อันดับในระดับชั้น</div>
+          <div id="stu-kpi-rank" class="text-2xl font-extrabold text-emerald-600 mt-1">#1</div>
+          <div id="stu-kpi-peers" class="text-xs text-slate-400 mt-0.5">จาก 0 คน</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">สูงสุดในระดับชั้น</div>
+          <div id="stu-kpi-max" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+          <div class="text-xs text-slate-400 mt-0.5">กิจกรรม</div>
+        </div>
+      </div>
+
+      <!-- Comparison Chart & Peer Ranking -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-slate-800 mb-3"><i class="fa-solid fa-chart-bar text-blue-600 mr-1.5"></i>เปรียบเทียบการเข้าร่วมกับเพื่อนระดับชั้น <span id="stu-chart-grade"></span></h3>
+          <div class="h-64"><canvas id="chart-student-compare"></canvas></div>
+        </div>
+        <div class="lg:col-span-5 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-slate-800 mb-3"><i class="fa-solid fa-ranking-star text-amber-500 mr-1.5"></i>อันดับการเข้าร่วมในระดับชั้นเดียวกัน</h3>
+          <div id="stu-peer-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Student Activities Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100">
+          <h3 class="font-bold text-slate-800">รายการกิจกรรมทั้งหมดและการเข้าร่วมเทียบกับเพื่อนร่วมชั้น</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">ชื่อกิจกรรม</th>
+                <th class="px-4 py-3">เทอม/ปี</th>
+                <th class="px-4 py-3">สถานะของคุณ</th>
+                <th class="px-4 py-3">จำนวนครั้งที่เช็ค</th>
+                <th class="px-4 py-3">เพื่อนในชั้นเข้าร่วม</th>
+              </tr>
+            </thead>
+            <tbody id="stu-activities-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. SUPER ADMIN PORTAL VIEW -->
+    <section id="view-superadmin" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900"><i class="fa-solid fa-crown text-amber-500 mr-2"></i>ศูนย์ควบคุม SuperAdmin</h2>
+          <p class="text-sm text-slate-500">ภาพรวมทั้งระบบ จัดการโรงเรียน กิจกรรม และออกรหัสอ้างอิงพร้อมใบขอบคุณ A4</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="superAdminRefreshAll()" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm">
+            <i class="fa-solid fa-arrows-rotate mr-1"></i>ซิงค์สถิติทุกโรงเรียน
+          </button>
+          <button onclick="openCreateRefCodeModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold text-sm shadow">
+            <i class="fa-solid fa-award mr-1.5"></i>สร้างรหัสอ้างอิง + ใบขอบคุณ A4
+          </button>
+        </div>
+      </div>
+
+      <!-- SuperAdmin KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-gradient-to-br from-blue-600 to-blue-700 text-white p-5 rounded-2xl shadow-sm">
+          <div class="text-xs font-semibold text-blue-100">โรงเรียนทั้งหมด</div>
+          <div id="sa-kpi-schools" class="text-3xl font-extrabold mt-1">0</div>
+        </div>
+        <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 text-white p-5 rounded-2xl shadow-sm">
+          <div class="text-xs font-semibold text-indigo-100">ครูทั้งหมด</div>
+          <div id="sa-kpi-teachers" class="text-3xl font-extrabold mt-1">0</div>
+        </div>
+        <div class="bg-gradient-to-br from-emerald-600 to-emerald-700 text-white p-5 rounded-2xl shadow-sm">
+          <div class="text-xs font-semibold text-emerald-100">นักเรียนทั้งหมด</div>
+          <div id="sa-kpi-students" class="text-3xl font-extrabold mt-1">0</div>
+        </div>
+        <div class="bg-gradient-to-br from-amber-500 to-orange-600 text-white p-5 rounded-2xl shadow-sm">
+          <div class="text-xs font-semibold text-amber-100">กิจกรรมทั้งหมด</div>
+          <div id="sa-kpi-activities" class="text-3xl font-extrabold mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- SuperAdmin Tabs -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="flex border-b border-slate-200 bg-slate-50 text-sm font-bold overflow-x-auto">
+          <button onclick="switchSaTab('schools')" id="sa-tab-schools" class="px-5 py-3.5 border-b-2 border-blue-600 text-blue-700 bg-white whitespace-nowrap">
+            <i class="fa-solid fa-school mr-1.5"></i>สมาชิกโรงเรียนทั้งหมด
+          </button>
+          <button onclick="switchSaTab('refcodes')" id="sa-tab-refcodes" class="px-5 py-3.5 border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">
+            <i class="fa-solid fa-ticket mr-1.5"></i>รหัสอ้างอิง & ใบขอบคุณ A4
+          </button>
+          <button onclick="switchSaTab('activities')" id="sa-tab-activities" class="px-5 py-3.5 border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">
+            <i class="fa-solid fa-calendar-days mr-1.5"></i>กิจกรรมทั้งหมดในระบบ
+          </button>
+        </div>
+
+        <div class="p-4 sm:p-5">
+          <!-- SA Tab 1: Schools -->
+          <div id="sa-panel-schools" class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 font-bold border-b">
+                <tr>
+                  <th class="px-4 py-3">โรงเรียน</th>
+                  <th class="px-4 py-3">School ID</th>
+                  <th class="px-4 py-3">อีเมล</th>
+                  <th class="px-4 py-3 text-center">ครู</th>
+                  <th class="px-4 py-3 text-center">นักเรียน</th>
+                  <th class="px-4 py-3 text-center">กิจกรรม</th>
+                  <th class="px-4 py-3">สถานะ</th>
+                  <th class="px-4 py-3">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="sa-schools-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <!-- SA Tab 2: RefCodes -->
+          <div id="sa-panel-refcodes" class="hidden overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 font-bold border-b">
+                <tr>
+                  <th class="px-4 py-3">รหัสอ้างอิง</th>
+                  <th class="px-4 py-3">ชื่อลูกค้า / โรงเรียน</th>
+                  <th class="px-4 py-3 text-center">ใช้ไป / สูงสุด</th>
+                  <th class="px-4 py-3">สถานะ</th>
+                  <th class="px-4 py-3">ผู้ใช้งาน</th>
+                  <th class="px-4 py-3">จัดการ / พิมพ์ A4</th>
+                </tr>
+              </thead>
+              <tbody id="sa-refcodes-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <!-- SA Tab 3: All Activities -->
+          <div id="sa-panel-activities" class="hidden overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 font-bold border-b">
+                <tr>
+                  <th class="px-4 py-3">โรงเรียน</th>
+                  <th class="px-4 py-3">ชื่อกิจกรรม</th>
+                  <th class="px-4 py-3">เทอม/ปี</th>
+                  <th class="px-4 py-3">รูปแบบเช็ค</th>
+                  <th class="px-4 py-3">ผู้สร้าง</th>
+                  <th class="px-4 py-3">วันที่สร้าง</th>
+                </tr>
+              </thead>
+              <tbody id="sa-activities-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       MODAL: A4 THANK-YOU CERTIFICATE & MEMBERSHIP CARD
+  ===================================================================== -->
+  <div id="a4-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-[220mm] mx-auto space-y-4">
+      <!-- Action Toolbar -->
+      <div class="no-print bg-white rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2 shadow-xl">
+        <div class="font-bold text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-print text-amber-600"></i>ตัวอย่างใบขอบคุณ & บัตรสมาชิก (ขนาด A4)
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow">
+            <i class="fa-solid fa-print mr-1.5"></i>พิมพ์ / บันทึก PDF (A4)
+          </button>
+          <button onclick="closeA4Modal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">
+            ปิด
+          </button>
+        </div>
+      </div>
+
+      <!-- A4 Printable Sheet -->
+      <div class="a4-preview-wrapper shadow-2xl rounded-sm">
+        <div id="print-a4-area" class="a4-sheet mx-auto bg-white p-[14mm] flex flex-col justify-between border-[1px] border-slate-200">
+          <!-- Decorative Outer Gold & Navy Frame -->
+          <div class="absolute inset-[7mm] border-2 border-amber-500/70 pointer-events-none"></div>
+          <div class="absolute inset-[9mm] border border-blue-900/20 pointer-events-none"></div>
+
+          <!-- Top Luxury Header -->
+          <div class="relative z-10 text-center pt-4">
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-blue-900 to-indigo-950 text-amber-400 shadow-lg border-4 border-amber-400/80 mb-4">
+              <i class="fa-solid fa-award text-4xl"></i>
+            </div>
+            <p class="text-xs font-bold tracking-[0.25em] text-amber-600 uppercase">Official Member Appreciation & Access Pass</p>
+            <h1 class="text-3xl font-extrabold text-blue-950 mt-2">หนังสือขอบคุณและบัตรสมาชิกทรงเกียรติ</h1>
+            <div class="w-32 h-1 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-400 mx-auto mt-3 rounded-full"></div>
+          </div>
+
+          <!-- Formal Thank You Letter -->
+          <div class="relative z-10 px-6 my-4 text-center space-y-3">
+            <p class="text-base text-slate-600">ขอมอบเกียรติบัตรฉบับนี้เพื่อแสดงความขอบคุณอย่างสูงแด่</p>
+            <h2 id="a4-customer-name" class="text-2xl font-extrabold text-indigo-900 border-b-2 border-amber-300 inline-block px-8 pb-1">
+              โรงเรียนสมาชิกผู้มีเกียรติ
+            </h2>
+            <p class="text-sm leading-relaxed text-slate-600 max-w-xl mx-auto">
+              ที่ไว้วางใจเลือกใช้ <b>ระบบบันทึกกิจกรรมโรงเรียนอัจฉริยะ (School Activity Tracker Pro)</b>
+              ในการยกระดับการบริหารจัดการกิจกรรมนักเรียน การเช็คชื่อด้วยเทคโนโลยี RFID & QR Code
+              และระบบรายงานผลวิเคราะห์ข้อมูลสถานศึกษาอย่างมีประสิทธิภาพ
+            </p>
+          </div>
+
+          <!-- Premium Membership Card -->
+          <div class="relative z-10 mx-auto w-full max-w-[155mm]">
+            <div class="rounded-2xl overflow-hidden shadow-2xl border-2 border-amber-400 bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white p-6 relative">
+              <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-amber-400/10 blur-xl"></div>
+              <div class="absolute -left-10 -bottom-10 w-40 h-40 rounded-full bg-blue-400/10 blur-xl"></div>
+
+              <div class="flex items-start justify-between gap-4 relative z-10">
+                <div>
+                  <div class="flex items-center gap-2 text-amber-400 text-xs font-bold tracking-widest uppercase">
+                    <i class="fa-solid fa-crown"></i> VIP SCHOOL MEMBERSHIP CARD
+                  </div>
+                  <h3 class="text-lg font-extrabold mt-1 text-white" id="a4-card-school">โรงเรียนสมาชิก</h3>
+                  <p class="text-xs text-blue-200 mt-0.5" id="a4-card-note">สิทธิ์ลงทะเบียนเปิดใช้งานระบบระดับสถานศึกษา</p>
+                </div>
+                <div class="text-right">
+                  <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-bold">
+                    PREMIUM ACCESS
+                  </span>
+                </div>
+              </div>
+
+              <div class="mt-5 pt-4 border-t border-white/15 flex items-center justify-between gap-4 relative z-10">
+                <div>
+                  <div class="text-[11px] uppercase tracking-wider text-blue-200">รหัสอ้างอิงสำหรับสมัครสมาชิก (Referral Code)</div>
+                  <div id="a4-refcode" class="text-2xl sm:text-3xl font-mono font-extrabold tracking-widest text-amber-400 mt-1 select-all">
+                    SCH-XXXX-XXXX
+                  </div>
+                  <div class="text-xs text-slate-300 mt-2">
+                    ออกให้ ณ วันที่ <span id="a4-issued-date"></span> | จำนวนสิทธิ์: <span id="a4-max-uses">1</span> โรงเรียน
+                  </div>
+                </div>
+                <div class="bg-white p-2 rounded-xl shrink-0 shadow-md">
+                  <div id="a4-qrcode"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Registration Steps & Footer -->
+          <div class="relative z-10 px-6 mt-4">
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 text-xs text-slate-700 space-y-1.5">
+              <div class="font-bold text-blue-900 text-sm mb-1"><i class="fa-solid fa-list-check mr-1.5"></i>ขั้นตอนการเปิดใช้งานระบบด้วยรหัสอ้างอิง:</div>
+              <div>1. สแกน QR Code ด้านบน หรือเปิดเว็บไซต์ระบบบันทึกกิจกรรมโรงเรียน</div>
+              <div>2. เลือกแท็บ <b>"สมัครสมาชิก"</b> กรอกรหัสอ้างอิง <b id="a4-step-code" class="font-mono text-blue-700"></b> พร้อมอีเมลโรงเรียนและตั้งรหัสผ่าน</div>
+              <div>3. ยืนยันรหัส OTP 6 หลักที่ส่งไปยังอีเมลโรงเรียน จากนั้นตั้งค่า Google Sheet ID เพื่อเริ่มใช้งานได้ทันที</div>
+            </div>
+          </div>
+
+          <div class="relative z-10 px-6 pb-4 flex items-end justify-between text-xs text-slate-500">
+            <div>
+              <div class="font-bold text-slate-700">ฝ่ายบริการลูกค้าและพัฒนาระบบการศึกษา</div>
+              <div>School Activity Tracker Pro System</div>
+            </div>
+            <div class="text-center">
+              <div class="w-40 border-b border-slate-400 mb-1 h-8 flex items-end justify-center font-semibold text-blue-900 italic">
+                SuperAdmin Team
+              </div>
+              <div>ผู้ดูแลระบบกลาง (Authorized Signature)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       JAVASCRIPT APPLICATION
+  ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION & STATE
+    // =========================================================================
+    // ล็อก GAS API URL ตายตัว ไม่สามารถแก้ไขได้จากหน้าเว็บแม้แต่ SuperAdmin
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzH7V3ufKa7G6hgUcXlUR4TEG0-cYShhGzrst9L1Lb8kWD8G3v9cEnjHX7EH7YKROgEzA/exec';
+
+    const STORAGE_KEYS = Object.freeze({
+      TOKEN: 'sat_token_v1',
+      USER: 'sat_user_v1'
+    });
+
+    const PRAYER_ROUNDS = [
+      { key: 'subuh', label: 'ซุบฮิ (Subuh)' },
+      { key: 'zuhur', label: 'ซุฮริ (Zuhur)' },
+      { key: 'asar', label: 'อัศริ (Asar)' },
+      { key: 'maghrib', label: 'มัฆริบ (Maghrib)' },
+      { key: 'isha', label: 'อิชาอ์ (Isha)' }
+    ];
+
+    const CHECK_TYPE_LABELS = {
+      single_once: 'เช็คเข้าร่วม (ครั้งเดียวจบ)',
+      single_daily: 'เช็คเข้าร่วม (รายวัน)',
+      inout: 'เช็คเข้า-ออก (2 รอบ/วัน)',
+      prayer: 'เช็คละหมาด (รายวัน)'
+    };
+
+    let appState = {
+      token: localStorage.getItem(STORAGE_KEYS.TOKEN) || '',
+      user: null,
+      activities: [],
+      currentView: 'auth',
+      // Scanner state
+      scanActivity: null,
+      studentsList: [],
+      studentsById: new Map(),
+      studentsByRfid: new Map(),
+      checkedKeys: new Set(),
+      activeRoundKey: 'single',
+      activeRoundLabel: 'เข้าร่วม',
+      activeScanMethod: 'rfid',
+      recentScanFeed: [],
+      syncQueue: [],
+      isSyncing: false,
+      roundScanCount: 0,
+      // QR state
+      html5QrCode: null,
+      qrRunning: false,
+      qrCameras: [],
+      qrCameraIndex: 0,
+      qrFacingMode: 'environment',
+      qrZoom2x: false,
+      qrLastScanText: '',
+      qrLastScanTime: 0,
+      // Dashboard state
+      dashData: null,
+      dashGradeChart: null,
+      dashRoundChart: null,
+      stuChart: null,
+      // SuperAdmin state
+      saData: null
+    };
+
+    // =========================================================================
+    // 2. WEB AUDIO SOUND API (Success / Warning / Danger)
+    // =========================================================================
+    const SoundAPI = {
+      ctx: null,
+      ensureCtx() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      },
+      tone(freq, startOffset, duration, type = 'sine', volume = 0.25) {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime + startOffset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      },
+      playSuccess() {
+        this.tone(880, 0, 0.12, 'triangle', 0.28);
+        this.tone(1318.5, 0.11, 0.22, 'triangle', 0.30);
+      },
+      playWarning() {
+        this.tone(540, 0, 0.14, 'triangle', 0.28);
+        this.tone(440, 0.16, 0.18, 'triangle', 0.28);
+      },
+      playDanger() {
+        this.tone(220, 0, 0.18, 'sawtooth', 0.22);
+        this.tone(155, 0.19, 0.26, 'sawtooth', 0.24);
+      }
+    };
+
+    document.addEventListener('click', () => SoundAPI.ensureCtx(), { once: true });
+    document.addEventListener('keydown', () => SoundAPI.ensureCtx(), { once: true });
+
+    function testSoundsPopup() {
+      Swal.fire({
+        title: 'ทดสอบเสียงแจ้งเตือน (Sound API)',
+        html: `
+          <div class="flex flex-col gap-2 mt-2">
+            <button onclick="SoundAPI.playSuccess()" class="py-2.5 px-4 rounded-xl bg-emerald-600 text-white font-bold">เสียงเช็คสำเร็จ (Success)</button>
+            <button onclick="SoundAPI.playWarning()" class="py-2.5 px-4 rounded-xl bg-amber-500 text-white font-bold">เสียงเช็คซ้ำ (Warning)</button>
+            <button onclick="SoundAPI.playDanger()" class="py-2.5 px-4 rounded-xl bg-rose-600 text-white font-bold">เสียงเช็คไม่สำเร็จ (Danger)</button>
+          </div>
+        `,
+        showConfirmButton: true,
+        confirmButtonText: 'ปิด'
+      });
+    }
+
+    // =========================================================================
+    // 3. GAS API CLIENT (LOCKED ENDPOINT)
+    // =========================================================================
+    async function apiCall(action, payload = {}, showLoader = true) {
+      if (showLoader) {
+        Swal.fire({
+          title: 'กำลังดำเนินการ...',
+          allowOutsideClick: false,
+          didOpen: () => Swal.showLoading()
+        });
+      }
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ action, token: appState.token }, payload))
+        });
+        const data = await res.json();
+        if (showLoader) Swal.close();
+        if (!data.ok) throw new Error(data.error || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์');
+        return data;
+      } catch (err) {
+        if (showLoader) Swal.close();
+        throw err;
+      }
+    }
+
+    // =========================================================================
+    // 4. INITIALIZATION & URL ROUTING (?school=...&id=... / /slug?id=...)
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      const today = getBangkokDateStr();
+      document.getElementById('scan-date').value = today;
+      document.getElementById('dash-filter-date').value = today;
+      document.getElementById('dash-filter-month').value = today.slice(0, 7);
+
+      const slugInput = document.getElementById('cfg-school-slug');
+      if (slugInput) {
+        slugInput.addEventListener('input', (e) => {
+          document.getElementById('slug-preview').textContent = e.target.value || 'smk01';
+        });
+      }
+
+      // Parse URL parameters for direct links
+      const linkParams = parseDirectLinkParams();
+      if (linkParams.id) {
+        try {
+          const res = await apiCall('loginByLink', { id: linkParams.id, school: linkParams.school });
+          setSession(res.token, res.user);
+          routeAfterLogin();
+          return;
+        } catch (err) {
+          Swal.fire({ icon: 'error', title: 'ไม่สามารถเข้าสู่ระบบผ่านลิงก์ได้', text: err.message });
+        }
+      }
+
+      // Restore existing session
+      if (appState.token) {
+        try {
+          const res = await apiCall('verifySession', {}, false);
+          setSession(appState.token, res.user);
+          routeAfterLogin();
+          return;
+        } catch (e) {
+          clearSession();
+        }
+      }
+      showView('auth');
+    });
+
+    function parseDirectLinkParams() {
+      const url = new URL(window.location.href);
+      let id = url.searchParams.get('id') || '';
+      let school = url.searchParams.get('school') || '';
+
+      // Support hash routing like #/school01?id=65001
+      if (!school && window.location.hash.includes('?')) {
+        const [hashPath, hashQuery] = window.location.hash.replace(/^#\/?/, '').split('?');
+        const hp = new URLSearchParams(hashQuery);
+        if (!id) id = hp.get('id') || '';
+        if (hashPath) school = hashPath;
+      }
+
+      // Support clean path segment if hosted with 404 redirect (/school01?id=65001)
+      if (!school) {
+        const segs = url.pathname.split('/').filter(Boolean);
+        const last = segs[segs.length - 1] || '';
+        if (last && last !== 'index.html' && id) {
+          // Only treat as school slug if not repo root name when user explicitly navigated
+          // (404.html explicitly sends ?school=...)
+        }
+      }
+      return { id: id.trim(), school: school.trim() };
+    }
+
+    function setSession(token, user) {
+      appState.token = token;
+      appState.user = user;
+      localStorage.setItem(STORAGE_KEYS.TOKEN, token);
+      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
+      renderNavbarUser();
+    }
+
+    function clearSession() {
+      appState.token = '';
+      appState.user = null;
+      localStorage.removeItem(STORAGE_KEYS.TOKEN);
+      localStorage.removeItem(STORAGE_KEYS.USER);
+      renderNavbarUser();
+    }
+
+    function logout() {
+      stopQrScanner();
+      clearSession();
+      showView('auth');
+    }
+
+    function routeAfterLogin() {
+      const u = appState.user;
+      if (!u) return showView('auth');
+
+      if (u.role === 'super_admin') {
+        showView('superadmin');
+        loadSuperAdminOverview();
+      } else if (u.role === 'school_admin' && !u.configured) {
+        populateSchoolSetupForm();
+        showView('setup');
+      } else if (u.role === 'student') {
+        showView('student');
+        loadStudentPortalData();
+      } else {
+        // school_admin (configured), teacher, council
+        showView('activities');
+        loadActivities();
+      }
+    }
+
+    function handleBrandClick() {
+      if (!appState.user) return;
+      routeAfterLogin();
+    }
+
+    function showView(viewName) {
+      stopQrScanner();
+      const views = ['auth', 'setup', 'activities', 'scanner', 'dashboard', 'student', 'superadmin'];
+      views.forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (el) el.classList.toggle('hidden', v !== viewName);
+      });
+      appState.currentView = viewName;
+      renderSubNav();
+    }
+
+    function renderNavbarUser() {
+      const u = appState.user;
+      const area = document.getElementById('nav-user-area');
+      const titleEl = document.getElementById('nav-app-title');
+      const subEl = document.getElementById('nav-subtitle');
+
+      if (!u) {
+        area.classList.add('hidden');
+        titleEl.textContent = 'ระบบบันทึกกิจกรรมโรงเรียน';
+        subEl.textContent = 'School Activity Tracker Pro';
+        return;
+      }
+
+      area.classList.remove('hidden');
+      document.getElementById('nav-user-name').textContent = u.displayName || u.email || u.schoolName;
+      const roleLabels = {
+        super_admin: 'SuperAdmin',
+        school_admin: 'แอดมินโรงเรียน',
+        teacher: 'ครู',
+        council: 'สภานักเรียน',
+        student: 'นักเรียน'
+      };
+      document.getElementById('nav-user-role').textContent = roleLabels[u.role] || u.role;
+      titleEl.textContent = u.schoolName || 'ระบบบันทึกกิจกรรมโรงเรียน';
+      subEl.textContent = u.schoolSlug ? `School ID: ${u.schoolSlug}` : (roleLabels[u.role] || '');
+    }
+
+    function renderSubNav() {
+      const u = appState.user;
+      const nav = document.getElementById('role-subnav');
+      const container = document.getElementById('subnav-items');
+      if (!u || u.role === 'student') {
+        nav.classList.add('hidden');
+        return;
+      }
+      nav.classList.remove('hidden');
+      const items = [];
+
+      if (u.role === 'super_admin') {
+        items.push({ id: 'superadmin', icon: 'fa-crown', label: 'ศูนย์ควบคุม SuperAdmin', action: () => { showView('superadmin'); loadSuperAdminOverview(); } });
+      } else {
+        if (u.configured) {
+          items.push({ id: 'activities', icon: 'fa-calendar-check', label: 'บันทึกกิจกรรม', action: () => { showView('activities'); loadActivities(); } });
+          items.push({ id: 'dashboard', icon: 'fa-chart-line', label: 'แดชบอร์ด & Excel', action: () => openDashboardView() });
+        }
+        if (u.role === 'school_admin') {
+          items.push({ id: 'setup', icon: 'fa-sliders', label: 'ตั้งค่า Google Sheet', action: () => { populateSchoolSetupForm(); showView('setup'); } });
+        }
+      }
+
+      container.innerHTML = '';
+      items.forEach(item => {
+        const active = appState.currentView === item.id || (item.id === 'activities' && appState.currentView === 'scanner');
+        const btn = document.createElement('button');
+        btn.className = `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
+          active ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200/70'
+        }`;
+        btn.innerHTML = `<i class="fa-solid ${item.icon}"></i><span>${item.label}</span>`;
+        btn.onclick = item.action;
+        container.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // 5. AUTHENTICATION HANDLERS
+    // =========================================================================
+    function switchAuthTab(tab) {
+      const tabs = ['login', 'register', 'forgot', 'direct'];
+      tabs.forEach(t => {
+        const btn = document.getElementById('auth-tab-' + t);
+        const active = t === tab;
+        btn.className = `py-3 px-1 text-center border-b-2 transition ${
+          active ? 'border-blue-600 text-blue-700 bg-white' : 'border-transparent text-slate-500 hover:text-slate-700'
+        }`;
+      });
+      document.getElementById('form-login').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('panel-register').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('panel-forgot').classList.toggle('hidden', tab !== 'forgot');
+      document.getElementById('panel-direct').classList.toggle('hidden', tab !== 'direct');
+    }
+
+    async function submitLogin(e) {
+      e.preventDefault();
+      try {
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+        const res = await apiCall('login', { email, password });
+        setSession(res.token, res.user);
+        routeAfterLogin();
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'เข้าสู่ระบบไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    async function submitRegisterRequestOtp(e) {
+      e.preventDefault();
+      try {
+        const refCode = document.getElementById('reg-refcode').value.trim().toUpperCase();
+        const schoolName = document.getElementById('reg-school-name').value.trim();
+        const email = document.getElementById('reg-email').value.trim();
+        const password = document.getElementById('reg-password').value;
+
+        const res = await apiCall('registerRequestOtp', { refCode, schoolName, email, password });
+        document.getElementById('reg-otp-email-label').textContent = email;
+        document.getElementById('form-register-step1').classList.add('hidden');
+        document.getElementById('form-register-step2').classList.remove('hidden');
+        Swal.fire({ icon: 'success', title: 'ส่ง OTP แล้ว', text: res.message });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'สมัครสมาชิกไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    function resetRegisterStep() {
+      document.getElementById('form-register-step1').classList.remove('hidden');
+      document.getElementById('form-register-step2').classList.add('hidden');
+    }
+
+    async function submitRegisterVerifyOtp(e) {
+      e.preventDefault();
+      try {
+        const email = document.getElementById('reg-email').value.trim();
+        const otp = document.getElementById('reg-otp').value.trim();
+        const res = await apiCall('registerVerifyOtp', { email, otp });
+        setSession(res.token, res.user);
+        await Swal.fire({ icon: 'success', title: 'ยืนยันสำเร็จ!', text: 'กรุณาตั้งค่า Google Sheet ของโรงเรียนเพื่อเริ่มใช้งาน' });
+        routeAfterLogin();
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ยืนยัน OTP ไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    async function submitForgotRequestOtp(e) {
+      e.preventDefault();
+      try {
+        const email = document.getElementById('forgot-email').value.trim();
+        const res = await apiCall('forgotRequestOtp', { email });
+        document.getElementById('forgot-otp-email-label').textContent = email;
+        document.getElementById('form-forgot-step1').classList.add('hidden');
+        document.getElementById('form-forgot-step2').classList.remove('hidden');
+        Swal.fire({ icon: 'success', title: 'ส่ง OTP แล้ว', text: res.message });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    function resetForgotStep() {
+      document.getElementById('form-forgot-step1').classList.remove('hidden');
+      document.getElementById('form-forgot-step2').classList.add('hidden');
+    }
+
+    async function submitForgotResetPassword(e) {
+      e.preventDefault();
+      try {
+        const email = document.getElementById('forgot-email').value.trim();
+        const otp = document.getElementById('forgot-otp').value.trim();
+        const newPassword = document.getElementById('forgot-new-pass').value;
+        const res = await apiCall('forgotResetPassword', { email, otp, newPassword });
+        await Swal.fire({ icon: 'success', title: 'สำเร็จ!', text: res.message });
+        resetForgotStep();
+        switchAuthTab('login');
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    async function submitDirectLogin(e) {
+      e.preventDefault();
+      try {
+        const school = document.getElementById('direct-school').value.trim();
+        const id = document.getElementById('direct-id').value.trim();
+        const res = await apiCall('loginByLink', { school, id });
+        setSession(res.token, res.user);
+        routeAfterLogin();
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'เข้าใช้งานไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    // =========================================================================
+    // 6. SCHOOL SETUP & CONFIGURATION
+    // =========================================================================
+    function populateSchoolSetupForm() {
+      const u = appState.user || {};
+      document.getElementById('cfg-school-name').value = u.schoolName || '';
+      document.getElementById('cfg-school-slug').value = u.schoolSlug || '';
+      document.getElementById('slug-preview').textContent = u.schoolSlug || 'smk01';
+      document.getElementById('cfg-sheet-id').value = u.sheetId || '';
+      document.getElementById('cfg-teacher-sheet').value = u.teacherSheetName || 'ครู';
+      document.getElementById('cfg-student-sheet').value = u.studentSheetName || 'นักเรียน';
+      updateDirectLinksBox();
+    }
+
+    function updateDirectLinksBox() {
+      const u = appState.user || {};
+      const box = document.getElementById('cfg-links-box');
+      if (!u.schoolSlug) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      const base = (window.location.origin + window.location.pathname).replace(/index\.html$/, '');
+      const cleanBase = base.endsWith('/') ? base : base + '/';
+      document.getElementById('link-teacher-example').textContent = `${cleanBase}?id=อีเมลครู`;
+      document.getElementById('link-student-example').textContent = `${cleanBase}?school=${u.schoolSlug}&id=รหัสนักเรียน`;
+    }
+
+    async function testSheetConnection() {
+      try {
+        const res = await apiCall('testSheetConnection', {
+          sheetId: document.getElementById('cfg-sheet-id').value.trim(),
+          teacherSheetName: document.getElementById('cfg-teacher-sheet').value.trim(),
+          studentSheetName: document.getElementById('cfg-student-sheet').value.trim(),
+          createIfMissing: document.getElementById('cfg-auto-create').checked
+        });
+        Swal.fire({
+          icon: 'success',
+          title: 'เชื่อมต่อ Google Sheet สำเร็จ!',
+          html: `
+            <div class="text-sm text-left space-y-1 mt-2">
+              <p><b>ชื่อไฟล์:</b> ${escapeHtml(res.spreadsheetTitle)}</p>
+              <p><b>ข้อมูลครู:</b> ${res.teacherCount} คน (${res.teacherSheetExists ? 'พบแผ่นงาน' : 'ไม่พบ'})</p>
+              <p><b>ข้อมูลนักเรียน:</b> ${res.studentCount} คน (${res.studentSheetExists ? 'พบแผ่นงาน' : 'ไม่พบ'})</p>
+            </div>
+          `
+        });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'เชื่อมต่อไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    async function submitSchoolConfig(e) {
+      e.preventDefault();
+      try {
+        const res = await apiCall('saveSchoolConfig', {
+          schoolName: document.getElementById('cfg-school-name').value.trim(),
+          schoolSlug: document.getElementById('cfg-school-slug').value.trim(),
+          sheetId: document.getElementById('cfg-sheet-id').value.trim(),
+          teacherSheetName: document.getElementById('cfg-teacher-sheet').value.trim(),
+          studentSheetName: document.getElementById('cfg-student-sheet').value.trim(),
+          createIfMissing: document.getElementById('cfg-auto-create').checked
+        });
+        setSession(res.token, res.user);
+        updateDirectLinksBox();
+        await Swal.fire({
+          icon: 'success',
+          title: 'บันทึกการตั้งค่าแล้ว!',
+          text: `ครู ${res.user.teacherCount} คน | นักเรียน ${res.user.studentCount} คน`,
+          timer: 1600,
+          showConfirmButton: false
+        });
+        showView('activities');
+        loadActivities();
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    // =========================================================================
+    // 7. ACTIVITIES LIST, CREATE & DELETE
+    // =========================================================================
+    async function loadActivities() {
+      const canEdit = appState.user && ['school_admin', 'teacher'].includes(appState.user.role);
+      document.getElementById('btn-create-activity').classList.toggle('hidden', !canEdit);
+
+      try {
+        const academicYear = document.getElementById('filter-year').value;
+        const semester = document.getElementById('filter-semester').value;
+        const res = await apiCall('getActivities', { academicYear, semester });
+        appState.activities = res.activities || [];
+        renderActivitiesGrid();
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'โหลดกิจกรรมไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    function renderActivitiesGrid() {
+      const grid = document.getElementById('activities-grid');
+      const q = (document.getElementById('filter-search').value || '').trim().toLowerCase();
+      const canEdit = appState.user && ['school_admin', 'teacher'].includes(appState.user.role);
+
+      const list = appState.activities.filter(a => !q || String(a.title).toLowerCase().includes(q));
+      if (list.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
+            <i class="fa-regular fa-calendar-xmark text-4xl text-slate-300 mb-3"></i>
+            <p class="font-bold text-slate-700">ยังไม่มีกิจกรรมในเงื่อนไขที่เลือก</p>
+            ${canEdit ? '<p class="text-sm mt-1">กดปุ่ม "+ เพิ่มกิจกรรมใหม่" เพื่อสร้างกิจกรรมและแผ่นงาน Google Sheet อัตโนมัติ</p>' : ''}
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = list.map(act => {
+        const typeLabel = CHECK_TYPE_LABELS[act.checkType] || act.checkType;
+        const prayerText = (act.checkType === 'prayer' && act.prayerRounds && act.prayerRounds.length)
+          ? `<div class="text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg mt-2"><i class="fa-solid fa-mosque mr-1"></i>รอบ: ${act.prayerRounds.map(k => resolveRoundLabel(k)).join(', ')}</div>`
+          : '';
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                  เทอม ${escapeHtml(act.semester)}/${escapeHtml(act.academicYear)}
+                </span>
+                ${canEdit ? `
+                  <button onclick="confirmDeleteActivity('${act.activityId}', '${escapeHtml(act.title)}')" class="text-slate-400 hover:text-rose-600 p-1 transition" title="ลบกิจกรรม">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                ` : ''}
+              </div>
+              <h3 class="font-bold text-lg text-slate-900 mt-2.5 leading-snug">${escapeHtml(act.title)}</h3>
+              ${act.description ? `<p class="text-xs text-slate-500 mt-1 line-clamp-2">${escapeHtml(act.description)}</p>` : ''}
+              <div class="mt-3 flex flex-wrap gap-1.5 text-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold">
+                  <i class="fa-solid fa-list-check mr-1"></i>${escapeHtml(typeLabel)}
+                </span>
+              </div>
+              ${prayerText}
+              <div class="text-[11px] text-slate-400 mt-3">
+                <i class="fa-solid fa-table mr-1"></i>ชีท: ${escapeHtml(act.sheetName)} | โดย ${escapeHtml(act.createdBy || '-')}
+              </div>
+            </div>
+
+            <div class="grid ${appState.user.role === 'council' ? 'grid-cols-1' : 'grid-cols-2'} gap-2 mt-4 pt-3 border-t border-slate-100">
+              <button onclick="openActivityScanner('${act.activityId}')" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-qrcode"></i>เช็คชื่อ
+              </button>
+              ${appState.user.role !== 'council' ? `
+                <button onclick="openDashboardView('${act.activityId}')" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition flex items-center justify-center gap-1.5">
+                  <i class="fa-solid fa-chart-pie"></i>แดชบอร์ด
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function openCreateActivityModal() {
+      const { value: formValues } = await Swal.fire({
+        title: 'สร้างกิจกรรมใหม่',
+        width: '560px',
+        html: `
+          <div class="text-left space-y-3 mt-2 text-sm">
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">ชื่อกิจกรรม <span class="text-rose-500">*</span></label>
+              <input id="swal-act-title" class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="เช่น กิจกรรมหน้าเสาธง / ละหมาดประจำวัน">
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">รายละเอียด (ถ้ามี)</label>
+              <input id="swal-act-desc" class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="รายละเอียดเพิ่มเติม...">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">ปีการศึกษา <span class="text-rose-500">*</span></label>
+                <input id="swal-act-year" class="w-full px-3 py-2 rounded-xl border border-slate-300" value="2569">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">ภาคเรียน <span class="text-rose-500">*</span></label>
+                <select id="swal-act-sem" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  <option value="1">ภาคเรียนที่ 1</option>
+                  <option value="2">ภาคเรียนที่ 2</option>
+                  <option value="3">ตลอดปี / ภาคฤดูร้อน</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">เงื่อนไขการเช็คชื่อ <span class="text-rose-500">*</span></label>
+              <select id="swal-act-type" onchange="document.getElementById('swal-prayer-box').classList.toggle('hidden', this.value !== 'prayer')" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="single_once">เช็คเข้าร่วม แบบครั้งเดียวจบ (ตลอดกิจกรรม)</option>
+                <option value="single_daily">เช็คเข้าร่วม รายวัน (วันละ 1 ครั้ง)</option>
+                <option value="inout">เช็คเข้า-ออก (2 รอบต่อวัน: เข้า และ ออก)</option>
+                <option value="prayer">เช็คละหมาด (เลือกรอบจาก 5 รอบ - รายวัน)</option>
+              </select>
+            </div>
+            <div id="swal-prayer-box" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+              <div class="font-bold text-emerald-900 text-xs">เลือกรอบละหมาดที่เปิดให้เช็ค (ได้มากกว่า 1 รอบ):</div>
+              <div class="grid grid-cols-2 gap-1.5 text-xs">
+                ${PRAYER_ROUNDS.map(r => `
+                  <label class="flex items-center gap-1.5 cursor-pointer">
+                    <input type="checkbox" class="swal-prayer-cb" value="${r.key}" checked>
+                    <span>${r.label}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'สร้างกิจกรรม & ชีทใหม่',
+        cancelButtonText: 'ยกเลิก',
+        preConfirm: () => {
+          const title = document.getElementById('swal-act-title').value.trim();
+          const academicYear = document.getElementById('swal-act-year').value.trim();
+          const semester = document.getElementById('swal-act-sem').value;
+          const checkType = document.getElementById('swal-act-type').value;
+          const description = document.getElementById('swal-act-desc').value.trim();
+          const prayerRounds = Array.from(document.querySelectorAll('.swal-prayer-cb:checked')).map(c => c.value);
+
+          if (!title) { Swal.showValidationMessage('กรุณากรอกชื่อกิจกรรม'); return false; }
+          if (!academicYear) { Swal.showValidationMessage('กรุณาระบุปีการศึกษา'); return false; }
+          if (checkType === 'prayer' && prayerRounds.length === 0) {
+            Swal.showValidationMessage('กรุณาเลือกรอบละหมาดอย่างน้อย 1 รอบ');
+            return false;
+          }
+          return { title, description, academicYear, semester, checkType, prayerRounds };
+        }
+      });
+
+      if (formValues) {
+        try {
+          const res = await apiCall('createActivity', formValues);
+          await Swal.fire({ icon: 'success', title: 'สร้างกิจกรรมสำเร็จ', text: res.message, timer: 1500, showConfirmButton: false });
+          loadActivities();
+        } catch (err) {
+          Swal.fire({ icon: 'error', title: 'สร้างกิจกรรมไม่สำเร็จ', text: err.message });
+        }
+      }
+    }
+
+    async function confirmDeleteActivity(activityId, title) {
+      const res = await Swal.fire({
+        icon: 'warning',
+        title: 'ยืนยันการลบกิจกรรม?',
+        html: `ต้องการลบกิจกรรม <b>${title}</b> ใช่หรือไม่?`,
+        showCancelButton: true,
+        confirmButtonColor: '#e11d48',
+        confirmButtonText: 'ลบกิจกรรม',
+        cancelButtonText: 'ยกเลิก'
+      });
+      if (!res.isConfirmed) return;
+      try {
+        await apiCall('deleteActivity', { activityId, deleteWorksheet: true });
+        Swal.fire({ icon: 'success', title: 'ลบกิจกรรมแล้ว', timer: 1200, showConfirmButton: false });
+        loadActivities();
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ลบไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    // =========================================================================
+    // 8. ACTIVITY SCANNER (PRELOAD ALL STUDENTS, RFID, QR + ZOOM 2X, MANUAL)
+    // =========================================================================
+    async function openActivityScanner(activityId) {
+      try {
+        const res = await apiCall('prepareActivityScan', { activityId });
+        appState.scanActivity = res.activity;
+        appState.studentsList = res.students || [];
+        appState.studentsById = new Map();
+        appState.studentsByRfid = new Map();
+
+        appState.studentsList.forEach(s => {
+          if (s.id) appState.studentsById.set(String(s.id).trim().toLowerCase(), s);
+          if (s.rfid) appState.studentsByRfid.set(String(s.rfid).trim().toLowerCase(), s);
+        });
+
+        appState.checkedKeys = new Set(res.existingKeys || []);
+        appState.recentScanFeed = (res.recentLogs || []).slice(0, 20);
+        appState.roundScanCount = 0;
+
+        document.getElementById('scan-act-title').textContent = res.activity.title;
+        document.getElementById('scan-act-badge').textContent = CHECK_TYPE_LABELS[res.activity.checkType] || res.activity.checkType;
+        document.getElementById('scan-act-meta').textContent = `ภาคเรียน ${res.activity.semester}/${res.activity.academicYear} | ชีท: ${res.activity.sheetName}`;
+        document.getElementById('scan-student-count').textContent = appState.studentsList.length;
+        document.getElementById('scan-date').value = res.serverDate || getBangkokDateStr();
+
+        renderRoundPills();
+        renderRecentScanFeed();
+        filterManualSuggestions();
+        showView('scanner');
+        switchScanMethod('rfid');
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'เปิดหน้าเช็คชื่อไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    function exitScannerView() {
+      stopQrScanner();
+      showView('activities');
+    }
+
+    function renderRoundPills() {
+      const act = appState.scanActivity;
+      const box = document.getElementById('scan-round-pills');
+      let rounds = [];
+      if (act.checkType === 'inout') {
+        rounds = [{ key: 'in', label: 'รอบเข้า' }, { key: 'out', label: 'รอบออก' }];
+      } else if (act.checkType === 'prayer') {
+        rounds = (act.prayerRounds || []).map(k => ({ key: k, label: resolveRoundLabel(k) }));
+      } else {
+        rounds = [{ key: 'single', label: 'เข้าร่วมกิจกรรม' }];
+      }
+
+      appState.activeRoundKey = rounds[0].key;
+      appState.activeRoundLabel = rounds[0].label;
+
+      box.innerHTML = `<span class="text-xs font-bold text-slate-600 mr-1">รอบเช็ค:</span>` + rounds.map((r, i) => `
+        <button type="button" onclick="selectScanRound('${r.key}', '${r.label}', this)"
+          class="scan-round-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition ${
+            i === 0 ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+          }">${r.label}</button>
+      `).join('');
+      updateRoundCounter();
+    }
+
+    function selectScanRound(key, label, btnEl) {
+      appState.activeRoundKey = key;
+      appState.activeRoundLabel = label;
+      document.querySelectorAll('.scan-round-btn').forEach(b => {
+        b.className = 'scan-round-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
+      });
+      btnEl.className = 'scan-round-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition bg-blue-600 text-white border-blue-600 shadow-sm';
+      onScanDateOrRoundChange();
+    }
+
+    function onScanDateOrRoundChange() {
+      updateRoundCounter();
+      if (appState.activeScanMethod === 'rfid') focusRfidInput();
+    }
+
+    function updateRoundCounter() {
+      const dateStr = document.getElementById('scan-date').value;
+      const prefix = appState.scanActivity.checkType === 'single_once'
+        ? '|single'
+        : `${dateStr}|`;
+      let count = 0;
+      appState.checkedKeys.forEach(k => {
+        if (appState.scanActivity.checkType === 'single_once') {
+          if (k.endsWith('|single')) count++;
+        } else {
+          if (k.startsWith(prefix) && k.endsWith('|' + appState.activeRoundKey)) count++;
+        }
+      });
+      document.getElementById('scan-round-counter').textContent = count;
+    }
+
+    function switchScanMethod(method) {
+      appState.activeScanMethod = method;
+      ['rfid', 'qr', 'manual'].forEach(m => {
+        const tab = document.getElementById('scan-tab-' + m);
+        const panel = document.getElementById('scan-panel-' + m);
+        const active = m === method;
+        tab.className = `py-3.5 px-2 text-center border-b-2 transition ${
+          active ? 'border-blue-600 text-blue-700 bg-white' : 'border-transparent text-slate-500 hover:text-slate-700'
+        }`;
+        panel.classList.toggle('hidden', !active);
+      });
+
+      if (method === 'rfid') {
+        stopQrScanner();
+        setTimeout(focusRfidInput, 100);
+      } else if (method === 'qr') {
+        initQrCameraList();
+      } else {
+        stopQrScanner();
+        setTimeout(() => document.getElementById('manual-student-input').focus(), 100);
+      }
+    }
+
+    function focusRfidInput() {
+      const inp = document.getElementById('rfid-input');
+      if (inp && appState.currentView === 'scanner' && appState.activeScanMethod === 'rfid') {
+        inp.focus();
+      }
+    }
+
+    function submitRfidScan(e) {
+      e.preventDefault();
+      const inp = document.getElementById('rfid-input');
+      const code = inp.value.trim();
+      inp.value = '';
+      if (!code) return;
+      processStudentCheckIn(code, 'rfid');
+    }
+
+    function submitManualScan(e) {
+      e.preventDefault();
+      const inp = document.getElementById('manual-student-input');
+      const code = inp.value.trim();
+      if (!code) return;
+      processStudentCheckIn(code, 'manual');
+      inp.value = '';
+      filterManualSuggestions();
+    }
+
+    function filterManualSuggestions() {
+      const q = (document.getElementById('manual-student-input').value || '').trim().toLowerCase();
+      const box = document.getElementById('manual-suggestions');
+      const list = appState.studentsList
+        .filter(s => !q || s.id.toLowerCase().includes(q) || s.name.toLowerCase().includes(q) || s.grade.toLowerCase().includes(q))
+        .slice(0, 25);
+
+      if (list.length === 0) {
+        box.innerHTML = `<div class="p-4 text-center text-sm text-slate-400">ไม่พบนักเรียน</div>`;
+        return;
+      }
+      box.innerHTML = list.map(s => `
+        <div class="p-2.5 flex items-center justify-between gap-2 hover:bg-blue-50/70 transition">
+          <div class="min-w-0">
+            <div class="font-bold text-sm text-slate-800 truncate">${escapeHtml(s.name)}</div>
+            <div class="text-xs text-slate-500">รหัส: <b>${escapeHtml(s.id)}</b> | ชั้น: ${escapeHtml(s.grade)}</div>
+          </div>
+          <button type="button" onclick="processStudentCheckIn('${escapeHtml(s.id)}', 'manual')"
+            class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0">เช็คชื่อ</button>
+        </div>
+      `).join('');
+    }
+
+    // --- Core Instant Check-in Logic + Fullscreen SweetAlert2 + Sound ---
+    function processStudentCheckIn(rawCode, method) {
+      const clean = String(rawCode || '').trim().toLowerCase();
+      if (!clean) return;
+
+      let student = null;
+      if (method === 'rfid') {
+        student = appState.studentsByRfid.get(clean) || appState.studentsById.get(clean);
+      } else {
+        student = appState.studentsById.get(clean) || appState.studentsByRfid.get(clean);
+      }
+
+      // 1. ไม่พบข้อมูล -> Danger
+      if (!student) {
+        SoundAPI.playDanger();
+        showFullscreenScanResult('danger', 'ไม่พบข้อมูลนักเรียน!', `รหัส "${rawCode}" ไม่มีในฐานข้อมูลโรงเรียน`, null);
+        return;
+      }
+
+      const dateStr = document.getElementById('scan-date').value || getBangkokDateStr();
+      const roundKey = appState.activeRoundKey;
+      const roundLabel = appState.activeRoundLabel;
+      const dupKey = appState.scanActivity.checkType === 'single_once'
+        ? `${student.id.trim().toLowerCase()}|single`
+        : `${dateStr}|${student.id.trim().toLowerCase()}|${roundKey}`;
+
+      // 2. เช็คซ้ำ -> Warning
+      if (appState.checkedKeys.has(dupKey)) {
+        SoundAPI.playWarning();
+        showFullscreenScanResult('warning', 'เช็คชื่อซ้ำ!', `${student.name} ได้เช็คชื่อในรอบ "${roundLabel}" แล้ว`, student);
+        return;
+      }
+
+      // 3. เช็คสำเร็จ -> Success + Instant local update + Background queue sync
+      appState.checkedKeys.add(dupKey);
+      const timeStr = getBangkokTimeStr();
+      const record = {
+        studentId: student.id,
+        studentName: student.name,
+        grade: student.grade,
+        roundKey: roundKey,
+        roundLabel: roundLabel,
+        dateStr: dateStr,
+        timeStr: timeStr,
+        timestamp: new Date().toISOString(),
+        checkMethod: method,
+        checkedBy: appState.user.displayName || appState.user.email || 'Staff'
+      };
+
+      appState.recentScanFeed.unshift(record);
+      appState.recentScanFeed = appState.recentScanFeed.slice(0, 30);
+      renderRecentScanFeed();
+      updateRoundCounter();
+
+      SoundAPI.playSuccess();
+      showFullscreenScanResult('success', 'เช็คชื่อสำเร็จ!', `${roundLabel} • เวลา ${timeStr}`, student);
+
+      // Push to background sync queue
+      appState.syncQueue.push(record);
+      flushSyncQueue();
+    }
+
+    function showFullscreenScanResult(status, title, subtitle, student) {
+      const bgClass = status === 'success' ? 'swal-bg-success' : (status === 'warning' ? 'swal-bg-warning' : 'swal-bg-danger');
+      const iconHtml = status === 'success'
+        ? '<i class="fa-solid fa-circle-check text-6xl sm:text-7xl mb-3 drop-shadow"></i>'
+        : (status === 'warning'
+          ? '<i class="fa-solid fa-triangle-exclamation text-6xl sm:text-7xl mb-3 drop-shadow"></i>'
+          : '<i class="fa-solid fa-circle-xmark text-6xl sm:text-7xl mb-3 drop-shadow"></i>');
+
+      const photoHtml = student && student.photoUrl
+        ? `<img src="${escapeHtml(student.photoUrl)}" class="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl object-cover border-4 border-white/60 shadow-2xl mx-auto mb-4" onerror="this.style.display='none'">`
+        : '';
+
+      const studentBox = student ? `
+        <div class="mt-4 bg-white/15 backdrop-blur rounded-2xl px-6 py-4 border border-white/25 max-w-md w-full mx-auto">
+          <div class="text-2xl sm:text-3xl font-extrabold">${escapeHtml(student.name)}</div>
+          <div class="text-base sm:text-lg text-white/90 mt-1">รหัส: <b>${escapeHtml(student.id)}</b> | ชั้น: <b>${escapeHtml(student.grade)}</b></div>
+        </div>
+      ` : '';
+
+      Swal.fire({
+        html: `
+          <div class="text-center text-white select-none">
+            ${photoHtml || iconHtml}
+            ${photoHtml ? `<div class="text-lg font-bold uppercase tracking-widest opacity-90 mb-1">${status === 'success' ? 'SUCCESS' : 'WARNING'}</div>` : ''}
+            <h2 class="text-3xl sm:text-5xl font-extrabold tracking-tight drop-shadow">${escapeHtml(title)}</h2>
+            <p class="text-lg sm:text-xl text-white/95 mt-2 font-semibold">${escapeHtml(subtitle)}</p>
+            ${studentBox}
+            <p class="text-xs text-white/70 mt-6">ปิดอัตโนมัติเพื่อสแกนคนถัดไปอย่างต่อเนื่อง (แตะหน้าจอเพื่อปิดทันที)</p>
+          </div>
+        `,
+        timer: status === 'success' ? 1100 : 1350,
+        timerProgressBar: true,
+        showConfirmButton: false,
+        allowOutsideClick: true,
+        backdrop: false,
+        customClass: {
+          container: 'swal-scan-container',
+          popup: `swal-scan-fullscreen ${bgClass}`
+        },
+        didOpen: (popup) => {
+          popup.addEventListener('click', () => Swal.close());
+        },
+        didClose: () => {
+          if (appState.activeScanMethod === 'rfid' && document.getElementById('rfid-autofocus').checked) {
+            setTimeout(focusRfidInput, 50);
+          }
+        }
+      });
+    }
+
+    async function flushSyncQueue() {
+      if (appState.isSyncing || appState.syncQueue.length === 0) return;
+      appState.isSyncing = true;
+      updateSyncBadge();
+
+      while (appState.syncQueue.length > 0) {
+        const batch = appState.syncQueue.splice(0, 20);
+        try {
+          await apiCall('recordAttendanceBatch', {
+            activityId: appState.scanActivity.activityId,
+            records: batch
+          }, false);
+        } catch (err) {
+          // Put back if network failed
+          appState.syncQueue.unshift(...batch);
+          updateSyncBadge(true);
+          appState.isSyncing = false;
+          setTimeout(flushSyncQueue, 3000);
+          return;
+        }
+      }
+      appState.isSyncing = false;
+      updateSyncBadge(false);
+    }
+
+    function updateSyncBadge(hasError = false) {
+      const el = document.getElementById('scan-sync-status');
+      if (hasError) {
+        el.className = 'px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold';
+        el.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i>รอซิงค์ (${appState.syncQueue.length})`;
+      } else if (appState.isSyncing || appState.syncQueue.length > 0) {
+        el.className = 'px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold';
+        el.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>กำลังบันทึก (${appState.syncQueue.length})`;
+      } else {
+        el.className = 'px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold';
+        el.innerHTML = `<i class="fa-solid fa-cloud-check mr-1"></i>ซิงค์ชีทแล้ว`;
+      }
+    }
+
+    function renderRecentScanFeed() {
+      const box = document.getElementById('scan-recent-list');
+      if (appState.recentScanFeed.length === 0) {
+        box.innerHTML = `<div class="text-center text-slate-400 text-sm py-10">ยังไม่มีรายการเช็คชื่อ</div>`;
+        return;
+      }
+      box.innerHTML = appState.recentScanFeed.map(item => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-bold text-sm text-slate-800 truncate">${escapeHtml(item.studentName)}</div>
+            <div class="text-xs text-slate-500">รหัส ${escapeHtml(item.studentId)} • ${escapeHtml(item.grade)} • <span class="text-blue-600 font-semibold">${escapeHtml(item.roundLabel)}</span></div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-xs font-mono font-bold text-emerald-600">${escapeHtml(item.timeStr)}</div>
+            <div class="text-[10px] text-slate-400 uppercase">${escapeHtml(item.checkMethod)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // --- 8.1 HTML5 QR Scanner with Camera Switch + Zoom 2x ---
+    async function initQrCameraList() {
+      try {
+        const devices = await Html5Qrcode.getCameras();
+        appState.qrCameras = devices || [];
+        const sel = document.getElementById('qr-camera-select');
+        if (appState.qrCameras.length === 0) {
+          sel.innerHTML = `<option value="">ไม่พบกล้องบนอุปกรณ์</option>`;
+        } else {
+          sel.innerHTML = appState.qrCameras.map((d, i) => `<option value="${d.id}">${escapeHtml(d.label || 'กล้อง ' + (i + 1))}</option>`).join('');
+          // Prefer back camera by default
+          const backIdx = appState.qrCameras.findIndex(d => /back|rear|environment/i.test(d.label || ''));
+          if (backIdx !== -1) {
+            appState.qrCameraIndex = backIdx;
+            sel.selectedIndex = backIdx;
+          }
+        }
+        startQrScanner();
+      } catch (err) {
+        // Fallback to facingMode
+        startQrScanner();
+      }
+    }
+
+    async function startQrScanner() {
+      await stopQrScanner();
+      if (!appState.html5QrCode) {
+        appState.html5QrCode = new Html5Qrcode('qr-reader');
+      }
+      const sel = document.getElementById('qr-camera-select');
+      const cameraConfig = (sel && sel.value)
+        ? { deviceId: { exact: sel.value } }
+        : { facingMode: appState.qrFacingMode };
+
+      try {
+        await appState.html5QrCode.start(
+          cameraConfig,
+          { fps: 12, qrbox: { width: 230, height: 230 } },
+          onQrCodeDecoded,
+          () => {}
+        );
+        appState.qrRunning = true;
+        document.getElementById('btn-start-qr').classList.add('hidden');
+        document.getElementById('btn-stop-qr').classList.remove('hidden');
+        applyQrZoom();
+      } catch (err) {
+        Swal.fire({ icon: 'warning', title: 'ไม่สามารถเปิดกล้องได้', text: 'กรุณาอนุญาตสิทธิ์การใช้กล้อง หรือสลับกล้อง' });
+      }
+    }
+
+    async function stopQrScanner() {
+      if (appState.html5QrCode && appState.qrRunning) {
+        try {
+          await appState.html5QrCode.stop();
+        } catch (e) {}
+      }
+      appState.qrRunning = false;
+      const startBtn = document.getElementById('btn-start-qr');
+      const stopBtn = document.getElementById('btn-stop-qr');
+      if (startBtn) startBtn.classList.remove('hidden');
+      if (stopBtn) stopBtn.classList.add('hidden');
+    }
+
+    function changeQrCamera() {
+      startQrScanner();
+    }
+
+    function toggleQrFacingMode() {
+      if (appState.qrCameras.length > 1) {
+        const sel = document.getElementById('qr-camera-select');
+        appState.qrCameraIndex = (sel.selectedIndex + 1) % appState.qrCameras.length;
+        sel.selectedIndex = appState.qrCameraIndex;
+      } else {
+        appState.qrFacingMode = appState.qrFacingMode === 'environment' ? 'user' : 'environment';
+      }
+      startQrScanner();
+    }
+
+    function toggleQrZoom() {
+      appState.qrZoom2x = !appState.qrZoom2x;
+      const btn = document.getElementById('btn-qr-zoom');
+      const badge = document.getElementById('qr-zoom-badge');
+      btn.innerHTML = appState.qrZoom2x
+        ? '<i class="fa-solid fa-magnifying-glass-minus mr-1"></i>ซูม x2'
+        : '<i class="fa-solid fa-magnifying-glass-plus mr-1"></i>ซูม x1';
+      btn.className = appState.qrZoom2x
+        ? 'px-3 py-2 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-bold shadow'
+        : 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold';
+      badge.classList.toggle('hidden', !appState.qrZoom2x);
+      applyQrZoom();
+    }
+
+    function applyQrZoom() {
+      const readerEl = document.getElementById('qr-reader');
+      readerEl.classList.toggle('digital-zoom-2x', appState.qrZoom2x);
+
+      // Attempt hardware zoom constraint if camera supports it
+      const video = readerEl.querySelector('video');
+      if (video && video.srcObject) {
+        const track = video.srcObject.getVideoTracks()[0];
+        if (track && typeof track.getCapabilities === 'function') {
+          const caps = track.getCapabilities();
+          if (caps && caps.zoom) {
+            const targetZoom = appState.qrZoom2x ? Math.min(2, caps.zoom.max || 2) : (caps.zoom.min || 1);
+            track.applyConstraints({ advanced: [{ zoom: targetZoom }] })
+              .then(() => {
+                // Hardware zoom applied cleanly; remove CSS fallback scale
+                readerEl.classList.remove('digital-zoom-2x');
+              })
+              .catch(() => {});
+          }
+        }
+      }
+    }
+
+    function onQrCodeDecoded(decodedText) {
+      const now = Date.now();
+      // Cooldown 1.5s to prevent rapid re-trigger of same QR while modal pops up
+      if (decodedText === appState.qrLastScanText && (now - appState.qrLastScanTime) < 1600) {
+        return;
+      }
+      if (Swal.isVisible()) return;
+      appState.qrLastScanText = decodedText;
+      appState.qrLastScanTime = now;
+      processStudentCheckIn(decodedText, 'qr');
+    }
+
+    // =========================================================================
+    // 9. TEACHER / ADMIN DASHBOARD & .XLSX EXPORT
+    // =========================================================================
+    async function openDashboardView(preselectActId = '') {
+      showView('dashboard');
+      if (appState.activities.length === 0) {
+        await loadActivities();
+      }
+      const sel = document.getElementById('dash-activity-select');
+      if (appState.activities.length === 0) {
+        sel.innerHTML = `<option value="">ยังไม่มีกิจกรรม</option>`;
+        return;
+      }
+      sel.innerHTML = appState.activities.map(a =>
+        `<option value="${a.activityId}">${escapeHtml(a.title)} (เทอม ${a.semester}/${a.academicYear})</option>`
+      ).join('');
+      if (preselectActId) sel.value = preselectActId;
+      loadDashboardData();
+    }
+
+    function onDashPeriodChange() {
+      const p = document.getElementById('dash-period-type').value;
+      document.getElementById('dash-date-wrap').classList.toggle('hidden', p !== 'daily');
+      document.getElementById('dash-month-wrap').classList.toggle('hidden', p !== 'monthly');
+      loadDashboardData();
+    }
+
+    async function loadDashboardData() {
+      const activityId = document.getElementById('dash-activity-select').value;
+      if (!activityId) return;
+      try {
+        const periodType = document.getElementById('dash-period-type').value;
+        const filterDate = document.getElementById('dash-filter-date').value;
+        const filterMonth = document.getElementById('dash-filter-month').value;
+
+        const res = await apiCall('getActivityDashboard', { activityId, periodType, filterDate, filterMonth });
+        appState.dashData = res;
+
+        document.getElementById('dash-kpi-total').textContent = res.totalStudents;
+        document.getElementById('dash-kpi-attended').textContent = res.uniqueAttended;
+        document.getElementById('dash-kpi-logs').textContent = res.totalLogs;
+        const pct = res.totalStudents > 0 ? Math.round((res.uniqueAttended / res.totalStudents) * 100) : 0;
+        document.getElementById('dash-kpi-pct').textContent = pct + '%';
+
+        renderDashboardCharts(res);
+        renderDashboardTable();
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'โหลดแดชบอร์ดไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    function renderDashboardCharts(res) {
+      if (appState.dashGradeChart) appState.dashGradeChart.destroy();
+      if (appState.dashRoundChart) appState.dashRoundChart.destroy();
+
+      const grades = res.byGrade || [];
+      appState.dashGradeChart = new Chart(document.getElementById('chart-dash-grade'), {
+        type: 'bar',
+        data: {
+          labels: grades.map(g => g.grade),
+          datasets: [
+            { label: 'เข้าร่วมแล้ว (คน)', data: grades.map(g => g.attendedStudents), backgroundColor: '#2563eb', borderRadius: 6 },
+            { label: 'ทั้งหมด (คน)', data: grades.map(g => g.totalStudents), backgroundColor: '#e2e8f0', borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const roundEntries = Object.entries(res.byRound || {});
+      appState.dashRoundChart = new Chart(document.getElementById('chart-dash-round'), {
+        type: 'doughnut',
+        data: {
+          labels: roundEntries.map(e => e[0]),
+          datasets: [{
+            data: roundEntries.map(e => e[1]),
+            backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    function renderDashboardTable() {
+      const res = appState.dashData;
+      const tbody = document.getElementById('dash-table-body');
+      if (!res || !res.logs) { tbody.innerHTML = ''; return; }
+      const q = (document.getElementById('dash-table-search').value || '').trim().toLowerCase();
+
+      const rows = res.logs.filter(l =>
+        !q ||
+        String(l.studentId).toLowerCase().includes(q) ||
+        String(l.studentName).toLowerCase().includes(q) ||
+        String(l.grade).toLowerCase().includes(q)
+      );
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">ไม่มีข้อมูลการเช็คชื่อในช่วงเวลานี้</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.slice(0, 300).map(l => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2.5 font-mono text-xs">${escapeHtml(l.dateStr)}</td>
+          <td class="px-4 py-2.5 font-mono text-xs">${escapeHtml(l.timeStr)}</td>
+          <td class="px-4 py-2.5 font-bold">${escapeHtml(l.studentId)}</td>
+          <td class="px-4 py-2.5">${escapeHtml(l.studentName)}</td>
+          <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs">${escapeHtml(l.grade)}</span></td>
+          <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold text-xs">${escapeHtml(l.roundLabel)}</span></td>
+          <td class="px-4 py-2.5 text-xs uppercase text-slate-500">${escapeHtml(l.checkMethod)}</td>
+          <td class="px-4 py-2.5 text-xs text-slate-600">${escapeHtml(l.checkedBy)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function exportDashboardXlsx() {
+      const res = appState.dashData;
+      if (!res || !res.logs || res.logs.length === 0) {
+        Swal.fire({ icon: 'info', title: 'ไม่มีข้อมูลสำหรับส่งออก', text: 'กรุณาเลือกกิจกรรมที่มีข้อมูลเช็คชื่อแล้ว' });
+        return;
+      }
+      const logsRows = res.logs.map((l, idx) => ({
+        'ลำดับ': idx + 1,
+        'วันที่': l.dateStr,
+        'เวลา': l.timeStr,
+        'รหัสนักเรียน': l.studentId,
+        'ชื่อ-สกุล': l.studentName,
+        'ระดับชั้น': l.grade,
+        'รอบที่เช็ค': l.roundLabel,
+        'วิธีการเช็ค': l.checkMethod,
+        'ผู้บันทึก': l.checkedBy
+      }));
+
+      const summaryRows = (res.byGrade || []).map(g => ({
+        'ระดับชั้น': g.grade,
+        'นักเรียนทั้งหมด': g.totalStudents,
+        'เข้าร่วมแล้ว (คน)': g.attendedStudents,
+        'จำนวนครั้งสะสม': g.totalLogs,
+        'ร้อยละ': g.totalStudents > 0 ? Math.round((g.attendedStudents / g.totalStudents) * 100) + '%' : '0%'
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const ws1 = XLSX.utils.json_to_sheet(logsRows);
+      const ws2 = XLSX.utils.json_to_sheet(summaryRows);
+      XLSX.utils.book_append_sheet(wb, ws1, 'รายงานเช็คชื่อ');
+      XLSX.utils.book_append_sheet(wb, ws2, 'สรุปตามระดับชั้น');
+
+      const safeTitle = (res.activity.title || 'activity').replace(/[\\\/\?\*\[\]\:]/g, '_').slice(0, 30);
+      XLSX.writeFile(wb, `รายงาน_${safeTitle}_${getBangkokDateStr()}.xlsx`);
+    }
+
+    // =========================================================================
+    // 10. STUDENT PORTAL (PEER COMPARISON)
+    // =========================================================================
+    async function loadStudentPortalData() {
+      try {
+        const academicYear = document.getElementById('stu-filter-year').value;
+        const semester = document.getElementById('stu-filter-semester').value;
+        const res = await apiCall('getStudentPortalData', { academicYear, semester });
+
+        const st = res.student;
+        const sum = res.summary;
+
+        document.getElementById('stu-school-name').textContent = res.schoolName || '';
+        document.getElementById('stu-name').textContent = st.name;
+        document.getElementById('stu-id').textContent = st.id;
+        document.getElementById('stu-grade').textContent = st.grade;
+        document.getElementById('stu-chart-grade').textContent = st.grade;
+
+        const img = document.getElementById('stu-photo');
+        const fallback = document.getElementById('stu-avatar-fallback');
+        if (st.photoUrl) {
+          img.src = st.photoUrl;
+          img.classList.remove('hidden');
+          fallback.classList.add('hidden');
+        } else {
+          img.classList.add('hidden');
+          fallback.classList.remove('hidden');
+        }
+
+        document.getElementById('stu-kpi-my').textContent = `${sum.myAttendedActivities} / ${sum.totalActivities}`;
+        document.getElementById('stu-kpi-pct').textContent = `เข้าร่วม ${sum.myParticipationPct}%`;
+        document.getElementById('stu-kpi-avg').textContent = sum.gradeAvgActivities;
+        document.getElementById('stu-kpi-rank').textContent = `#${sum.rankInGrade}`;
+        document.getElementById('stu-kpi-peers').textContent = `จากเพื่อนร่วมชั้น ${sum.gradeTotalStudents} คน`;
+        document.getElementById('stu-kpi-max').textContent = sum.gradeMaxActivities;
+
+        // Comparison Chart
+        if (appState.stuChart) appState.stuChart.destroy();
+        appState.stuChart = new Chart(document.getElementById('chart-student-compare'), {
+          type: 'bar',
+          data: {
+            labels: ['ตัวคุณเอง', `ค่าเฉลี่ยชั้น ${st.grade}`, `สูงสุดในชั้น ${st.grade}`],
+            datasets: [{
+              label: 'จำนวนกิจกรรมที่เข้าร่วม',
+              data: [sum.myAttendedActivities, sum.gradeAvgActivities, sum.gradeMaxActivities],
+              backgroundColor: ['#2563eb', '#6366f1', '#10b981'],
+              borderRadius: 10
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+
+        // Peer List
+        const peerBox = document.getElementById('stu-peer-list');
+        peerBox.innerHTML = (res.peerComparison || []).map((p, idx) => `
+          <div class="p-2.5 rounded-xl flex items-center justify-between text-sm ${
+            p.isMe ? 'bg-blue-50 border-2 border-blue-400 font-bold text-blue-900' : 'bg-slate-50 border border-slate-200/70 text-slate-700'
+          }">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full text-xs flex items-center justify-center font-bold ${
+                idx === 0 ? 'bg-amber-400 text-white' : 'bg-slate-200 text-slate-700'
+              }">${idx + 1}</span>
+              <span>${escapeHtml(p.label)}</span>
+            </div>
+            <span class="font-bold">${p.score} กิจกรรม</span>
+          </div>
+        `).join('');
+
+        // Activities Table
+        const tbody = document.getElementById('stu-activities-body');
+        if (!res.activities || res.activities.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">ยังไม่มีกิจกรรมในภาคเรียนที่เลือก</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = res.activities.map(a => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(a.title)}</td>
+            <td class="px-4 py-3 text-xs">${escapeHtml(a.semester)}/${escapeHtml(a.academicYear)}</td>
+            <td class="px-4 py-3">
+              ${a.attended
+                ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold"><i class="fa-solid fa-check mr-1"></i>เข้าร่วมแล้ว</span>'
+                : '<span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 text-xs font-bold"><i class="fa-solid fa-xmark mr-1"></i>ยังไม่เข้าร่วม</span>'}
+            </td>
+            <td class="px-4 py-3 font-semibold">${a.myCheckCount} ครั้ง</td>
+            <td class="px-4 py-3">
+              <div class="flex items-center gap-2">
+                <div class="w-20 bg-slate-200 rounded-full h-2 overflow-hidden">
+                  <div class="bg-blue-600 h-2" style="width:${a.gradeParticipationPct}%"></div>
+                </div>
+                <span class="text-xs font-semibold text-slate-600">${a.gradeAttendedCount}/${a.gradeTotalCount} คน (${a.gradeParticipationPct}%)</span>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'โหลดข้อมูลนักเรียนไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    // =========================================================================
+    // 11. SUPER ADMIN PORTAL & A4 THANK-YOU CERTIFICATE
+    // =========================================================================
+    async function loadSuperAdminOverview() {
+      try {
+        const res = await apiCall('superAdminGetOverview');
+        appState.saData = res;
+        renderSuperAdminData(res);
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'โหลดข้อมูล SuperAdmin ไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    async function superAdminRefreshAll() {
+      try {
+        const res = await apiCall('superAdminRefreshStats');
+        appState.saData = res;
+        renderSuperAdminData(res);
+        Swal.fire({ icon: 'success', title: 'ซิงค์สถิติทุกโรงเรียนแล้ว', timer: 1200, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ซิงค์ไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    function renderSuperAdminData(res) {
+      document.getElementById('sa-kpi-schools').textContent = res.totals.schools;
+      document.getElementById('sa-kpi-teachers').textContent = res.totals.teachers;
+      document.getElementById('sa-kpi-students').textContent = res.totals.students;
+      document.getElementById('sa-kpi-activities').textContent = res.totals.activities;
+
+      // Schools table
+      document.getElementById('sa-schools-body').innerHTML = (res.schools || []).map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(s.schoolName)}</td>
+          <td class="px-4 py-3 font-mono text-xs">${escapeHtml(s.schoolSlug || '-')}</td>
+          <td class="px-4 py-3 text-xs">${escapeHtml(s.email)}</td>
+          <td class="px-4 py-3 text-center font-bold">${s.teacherCount}</td>
+          <td class="px-4 py-3 text-center font-bold">${s.studentCount}</td>
+          <td class="px-4 py-3 text-center font-bold">${s.activityCount}</td>
+          <td class="px-4 py-3">
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold ${s.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+              ${s.status === 'active' ? 'ใช้งานปกติ' : 'ระงับ'}
+            </span>
+          </td>
+          <td class="px-4 py-3">
+            <button onclick="saToggleSchool('${s.schoolRecordId}', '${s.status === 'active' ? 'suspended' : 'active'}')"
+              class="px-2.5 py-1 rounded-lg border text-xs font-bold ${s.status === 'active' ? 'border-rose-200 text-rose-600 hover:bg-rose-50' : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50'}">
+              ${s.status === 'active' ? 'ระงับ' : 'เปิดใช้'}
+            </button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="8" class="p-6 text-center text-slate-400">ยังไม่มีโรงเรียนสมาชิก</td></tr>';
+
+      // RefCodes table
+      document.getElementById('sa-refcodes-body').innerHTML = (res.refCodes || []).map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 font-mono font-bold text-blue-700">${escapeHtml(r.refCode)}</td>
+          <td class="px-4 py-3 font-semibold">${escapeHtml(r.label)}</td>
+          <td class="px-4 py-3 text-center">${r.usedCount} / ${r.maxUses}</td>
+          <td class="px-4 py-3">
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold ${r.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${escapeHtml(r.status)}</span>
+          </td>
+          <td class="px-4 py-3 text-xs text-slate-500">${escapeHtml(r.usedByEmail || '-')}</td>
+          <td class="px-4 py-3 flex items-center gap-2">
+            <button onclick="openA4Certificate('${escapeHtml(r.refCode)}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">
+              <i class="fa-solid fa-print mr-1"></i>พิมพ์ใบขอบคุณ A4
+            </button>
+            <button onclick="saDeleteRefCode('${escapeHtml(r.refCode)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">ยังไม่มีรหัสอ้างอิง</td></tr>';
+
+      // Global Activities table
+      document.getElementById('sa-activities-body').innerHTML = (res.activities || []).map(a => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(a.schoolName)}</td>
+          <td class="px-4 py-3">${escapeHtml(a.title)}</td>
+          <td class="px-4 py-3 text-xs">${escapeHtml(a.semester)}/${escapeHtml(a.academicYear)}</td>
+          <td class="px-4 py-3 text-xs">${escapeHtml(CHECK_TYPE_LABELS[a.checkType] || a.checkType)}</td>
+          <td class="px-4 py-3 text-xs">${escapeHtml(a.createdBy)}</td>
+          <td class="px-4 py-3 text-xs text-slate-500">${escapeHtml((a.createdAt || '').slice(0, 10))}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">ยังไม่มีกิจกรรม</td></tr>';
+    }
+
+    function switchSaTab(tab) {
+      ['schools', 'refcodes', 'activities'].forEach(t => {
+        document.getElementById('sa-tab-' + t).className = `px-5 py-3.5 border-b-2 whitespace-nowrap ${
+          t === tab ? 'border-blue-600 text-blue-700 bg-white' : 'border-transparent text-slate-500 hover:text-slate-700'
+        }`;
+        document.getElementById('sa-panel-' + t).classList.toggle('hidden', t !== tab);
+      });
+    }
+
+    async function openCreateRefCodeModal() {
+      const { value: form } = await Swal.fire({
+        title: 'สร้างรหัสอ้างอิง & ใบขอบคุณสมาชิก',
+        html: `
+          <div class="text-left space-y-3 mt-2 text-sm">
+            <div>
+              <label class="font-bold block mb-1">ชื่อโรงเรียน / ลูกค้าสมาชิก <span class="text-rose-500">*</span></label>
+              <input id="sa-new-label" class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="เช่น โรงเรียนสาธิตวิทยา">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="font-bold block mb-1">จำนวนสิทธิ์ที่ใช้ได้</label>
+                <input id="sa-new-max" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+              </div>
+              <div>
+                <label class="font-bold block mb-1">รหัสกำหนดเอง (เว้นว่างเพื่อสุ่ม)</label>
+                <input id="sa-new-custom" class="w-full px-3 py-2 rounded-xl border border-slate-300 uppercase font-mono" placeholder="สุ่มอัตโนมัติ">
+              </div>
+            </div>
+            <div>
+              <label class="font-bold block mb-1">หมายเหตุบนบัตร (ถ้ามี)</label>
+              <input id="sa-new-note" class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="แพ็กเกจสมาชิกพรีเมี่ยม ประจำปี 2569">
+            </div>
+          </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'สร้างรหัสและเปิดใบขอบคุณ A4',
+        cancelButtonText: 'ยกเลิก',
+        preConfirm: () => {
+          const label = document.getElementById('sa-new-label').value.trim();
+          const maxUses = Number(document.getElementById('sa-new-max').value || 1);
+          const customCode = document.getElementById('sa-new-custom').value.trim();
+          const note = document.getElementById('sa-new-note').value.trim();
+          if (!label) { Swal.showValidationMessage('กรุณากรอกชื่อโรงเรียน/ลูกค้า'); return false; }
+          return { label, maxUses, customCode, note };
+        }
+      });
+
+      if (form) {
+        try {
+          const res = await apiCall('superAdminCreateRefCode', form);
+          await loadSuperAdminOverview();
+          switchSaTab('refcodes');
+          openA4Certificate(res.refCodeObj.refCode);
+        } catch (err) {
+          Swal.fire({ icon: 'error', title: 'สร้างรหัสไม่สำเร็จ', text: err.message });
+        }
+      }
+    }
+
+    async function saToggleSchool(schoolRecordId, status) {
+      try {
+        await apiCall('superAdminToggleSchool', { schoolRecordId, status });
+        loadSuperAdminOverview();
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    async function saDeleteRefCode(refCode) {
+      const ok = await Swal.fire({ icon: 'warning', title: `ลบรหัส ${refCode}?`, showCancelButton: true, confirmButtonText: 'ลบ', cancelButtonText: 'ยกเลิก' });
+      if (!ok.isConfirmed) return;
+      try {
+        await apiCall('superAdminDeleteRefCode', { refCode });
+        loadSuperAdminOverview();
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    function openA4Certificate(refCode) {
+      const r = (appState.saData && appState.saData.refCodes || []).find(x => x.refCode === refCode);
+      if (!r) return;
+
+      document.getElementById('a4-customer-name').textContent = r.label || 'โรงเรียนสมาชิก';
+      document.getElementById('a4-card-school').textContent = r.label || 'โรงเรียนสมาชิก';
+      document.getElementById('a4-card-note').textContent = r.note || 'สิทธิ์ลงทะเบียนเปิดใช้งานระบบระดับสถานศึกษา';
+      document.getElementById('a4-refcode').textContent = r.refCode;
+      document.getElementById('a4-step-code').textContent = r.refCode;
+      document.getElementById('a4-max-uses').textContent = r.maxUses || 1;
+      document.getElementById('a4-issued-date').textContent = (r.createdAt || getBangkokDateStr()).slice(0, 10);
+
+      const qrBox = document.getElementById('a4-qrcode');
+      qrBox.innerHTML = '';
+      const registerUrl = window.location.origin + window.location.pathname;
+      new QRCode(qrBox, { text: registerUrl, width: 84, height: 84, colorDark: '#0f172a', colorLight: '#ffffff' });
+
+      document.getElementById('a4-modal').classList.remove('hidden');
+    }
+
+    function closeA4Modal() {
+      document.getElementById('a4-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 12. UTILITIES
+    // =========================================================================
+    function getBangkokDateStr() {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    }
+
+    function getBangkokTimeStr() {
+      return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date());
+    }
+
+    function resolveRoundLabel(roundKey) {
+      if (roundKey === 'single') return 'เข้าร่วม';
+      if (roundKey === 'in') return 'เข้า';
+      if (roundKey === 'out') return 'ออก';
+      const f = PRAYER_ROUNDS.find(p => p.key === roundKey);
+      return f ? f.label : roundKey;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function copyTextById(id) {
+      const txt = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(txt).then(() => {
+        Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'คัดลอกลิงก์แล้ว', showConfirmButton: false, timer: 1200 });
+      });
+    }
+
+  </script>
+</body>
+</html>
