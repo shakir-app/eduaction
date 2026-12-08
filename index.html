@@ -1071,6 +1071,9 @@
           <button onclick="switchSaTab('orders')" id="sa-tab-orders" class="px-5 py-3.5 border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">
             <i class="fa-solid fa-cart-shopping mr-1.5"></i>คำสั่งซื้อ
           </button>
+          <button onclick="switchSaTab('siteconfig')" id="sa-tab-siteconfig" class="px-5 py-3.5 border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">
+            <i class="fa-solid fa-gear mr-1.5"></i>ตั้งค่าหน้าแรก
+          </button>
         </div>
 
         <div class="p-4 sm:p-5">
@@ -1142,6 +1145,44 @@
               </thead>
               <tbody id="sa-orders-body" class="divide-y divide-slate-100"></tbody>
             </table>
+          </div>
+
+          <!-- SA Tab 5: Site Config (ลิงก์ร้าน / แพ็กเกจ / อีเมลแจ้งเตือน) -->
+          <div id="sa-panel-siteconfig" class="hidden space-y-6">
+            <p class="text-xs sm:text-sm text-slate-500 bg-blue-50 border border-blue-100 rounded-xl p-3">
+              <i class="fa-solid fa-circle-info text-blue-600 mr-1"></i>
+              ข้อมูลในหน้านี้จะแสดงที่หน้าแรกและหน้าสั่งซื้อของเว็บไซต์ทันทีหลังกดบันทึก ไม่ต้องแก้โค้ดอีกต่อไป
+            </p>
+
+            <!-- Order notify email -->
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 sm:p-5">
+              <h3 class="font-bold text-slate-800 mb-3"><i class="fa-solid fa-envelope text-blue-600 mr-1.5"></i>อีเมลรับแจ้งเตือนคำสั่งซื้อใหม่</h3>
+              <input type="email" id="sc-notify-email" placeholder="เว้นว่าง = ไม่ส่งอีเมล (ดูคำสั่งซื้อได้จากแท็บ 'คำสั่งซื้อ')"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none text-sm" />
+            </div>
+
+            <!-- Shop links -->
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 sm:p-5">
+              <h3 class="font-bold text-slate-800 mb-3"><i class="fa-solid fa-link text-indigo-600 mr-1.5"></i>ลิงก์ช่องทางร้าน</h3>
+              <div id="sc-links-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- Packages -->
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-slate-800"><i class="fa-solid fa-box-open text-amber-600 mr-1.5"></i>แพ็กเกจที่แสดงหน้าแรก</h3>
+                <button type="button" onclick="addPackageEditorBlock()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">
+                  <i class="fa-solid fa-plus mr-1"></i>เพิ่มแพ็กเกจ
+                </button>
+              </div>
+              <div id="sc-packages-list" class="space-y-4"></div>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="button" onclick="saveSiteConfig()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold shadow-md">
+                <i class="fa-solid fa-floppy-disk mr-1.5"></i>บันทึกการตั้งค่าหน้าแรกทั้งหมด
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1522,6 +1563,7 @@
     function logout() {
       stopQrScanner();
       clearSession();
+      siteConfigLoaded = false;
       showView('home');
     }
 
@@ -1628,7 +1670,8 @@
     }
 
     // =========================================================================
-    // 4.1 HOME, PACKAGES & ORDER (ข้อมูลแก้ที่ SITE_CONFIG ใน Code.gs)
+    // 4.1 HOME, PACKAGES & ORDER (ข้อมูลนี้ดึงจาก Master_SiteConfig ผ่าน backend
+    // แก้ไขได้ที่เมนู SuperAdmin -> ตั้งค่าหน้าแรก ไม่ต้องแก้โค้ดส่วนนี้)
     // =========================================================================
     const SITE_CACHE_KEY = 'sat_site_v1';
     const SHOP_CHANNELS = [
@@ -3001,12 +3044,13 @@
     }
 
     function switchSaTab(tab) {
-      ['schools', 'refcodes', 'activities', 'orders'].forEach(t => {
+      ['schools', 'refcodes', 'activities', 'orders', 'siteconfig'].forEach(t => {
         document.getElementById('sa-tab-' + t).className = `px-5 py-3.5 border-b-2 whitespace-nowrap ${
           t === tab ? 'border-blue-600 text-blue-700 bg-white' : 'border-transparent text-slate-500 hover:text-slate-700'
         }`;
         document.getElementById('sa-panel-' + t).classList.toggle('hidden', t !== tab);
       });
+      if (tab === 'siteconfig') loadSiteConfigPanel();
     }
 
     async function openCreateRefCodeModal() {
@@ -3101,6 +3145,134 @@
 
     function closeA4Modal() {
       document.getElementById('a4-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 11.1 SITE CONFIG EDITOR (ลิงก์ร้าน / แพ็กเกจ / อีเมลแจ้งเตือน)
+    // แก้ไขจากหน้านี้แล้วข้อมูลจะไปอัปเดตในชีท Master_SiteConfig โดยตรง
+    // =========================================================================
+    let siteConfigLoaded = false;
+    let scPkgCounter = 0;
+
+    const SC_LINK_FIELDS = [
+      { key: 'shopee', label: 'Shopee' },
+      { key: 'lazada', label: 'Lazada' },
+      { key: 'facebook', label: 'Facebook' },
+      { key: 'instagram', label: 'Instagram' },
+      { key: 'line', label: 'LINE (ถ้ามี)' }
+    ];
+
+    async function loadSiteConfigPanel(force) {
+      if (siteConfigLoaded && !force) return;
+      try {
+        const res = await apiCall('superAdminGetSiteConfig');
+        renderSiteConfigForm(res.config);
+        siteConfigLoaded = true;
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'โหลดการตั้งค่าหน้าแรกไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    function renderSiteConfigForm(cfg) {
+      cfg = cfg || { orderNotifyEmail: '', links: {}, packages: [] };
+      document.getElementById('sc-notify-email').value = cfg.orderNotifyEmail || '';
+
+      const linksForm = document.getElementById('sc-links-form');
+      linksForm.innerHTML = SC_LINK_FIELDS.map(f => `
+        <label class="block text-sm font-semibold text-slate-700">
+          ${f.label}
+          <input type="text" data-link-key="${f.key}" value="${escapeHtml((cfg.links || {})[f.key] || '')}"
+            placeholder="https://..." class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 font-normal text-sm outline-none" />
+        </label>
+      `).join('');
+
+      const list = document.getElementById('sc-packages-list');
+      list.innerHTML = '';
+      const pkgs = (cfg.packages && cfg.packages.length) ? cfg.packages : [];
+      if (pkgs.length === 0) {
+        addPackageEditorBlock();
+      } else {
+        pkgs.forEach(p => addPackageEditorBlock(p));
+      }
+    }
+
+    function addPackageEditorBlock(pkg) {
+      pkg = pkg || { id: '', name: '', price: 0, unit: 'ต่อปี', popular: false, description: '', features: [] };
+      const uid = 'scpkg_' + (scPkgCounter++);
+      const list = document.getElementById('sc-packages-list');
+      const block = document.createElement('div');
+      block.className = 'bg-white rounded-xl border border-slate-200 p-4 space-y-3 relative';
+      block.id = uid;
+      block.innerHTML = `
+        <button type="button" onclick="removePackageEditorBlock('${uid}')" class="absolute top-3 right-3 text-slate-400 hover:text-rose-600" title="ลบแพ็กเกจนี้">
+          <i class="fa-solid fa-trash-can"></i>
+        </button>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block text-xs font-bold text-slate-600">รหัสแพ็กเกจ (id, ภาษาอังกฤษ/ตัวเลข)
+            <input type="text" class="sc-pkg-id mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-sm lowercase" value="${escapeHtml(pkg.id)}" placeholder="starter">
+          </label>
+          <label class="block text-xs font-bold text-slate-600">ชื่อแพ็กเกจ
+            <input type="text" class="sc-pkg-name mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" value="${escapeHtml(pkg.name)}" placeholder="แพ็กเกจเริ่มต้น">
+          </label>
+          <label class="block text-xs font-bold text-slate-600">ราคา (0 = สอบถามราคา)
+            <input type="number" min="0" class="sc-pkg-price mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" value="${Number(pkg.price || 0)}">
+          </label>
+          <label class="block text-xs font-bold text-slate-600">หน่วย
+            <input type="text" class="sc-pkg-unit mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" value="${escapeHtml(pkg.unit || 'ต่อปี')}" placeholder="ต่อปี">
+          </label>
+        </div>
+        <label class="block text-xs font-bold text-slate-600">คำอธิบายสั้น
+          <input type="text" class="sc-pkg-desc mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" value="${escapeHtml(pkg.description || '')}">
+        </label>
+        <label class="block text-xs font-bold text-slate-600">รายการฟีเจอร์ (1 บรรทัดต่อ 1 รายการ)
+          <textarea class="sc-pkg-features mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" rows="3">${escapeHtml((pkg.features || []).join('\\n'))}</textarea>
+        </label>
+        <label class="flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer">
+          <input type="checkbox" class="sc-pkg-popular w-4 h-4" ${pkg.popular ? 'checked' : ''}>
+          <span>ติดป้าย "แนะนำ" (Popular)</span>
+        </label>
+      `;
+      list.appendChild(block);
+    }
+
+    function removePackageEditorBlock(uid) {
+      const el = document.getElementById(uid);
+      if (el) el.remove();
+    }
+
+    function collectSiteConfigFromForm() {
+      const orderNotifyEmail = document.getElementById('sc-notify-email').value.trim();
+
+      const links = {};
+      document.querySelectorAll('#sc-links-form [data-link-key]').forEach(inp => {
+        links[inp.dataset.linkKey] = inp.value.trim();
+      });
+
+      const packages = Array.from(document.querySelectorAll('#sc-packages-list > div')).map(block => ({
+        id: block.querySelector('.sc-pkg-id').value.trim().toLowerCase(),
+        name: block.querySelector('.sc-pkg-name').value.trim(),
+        price: Number(block.querySelector('.sc-pkg-price').value || 0),
+        unit: block.querySelector('.sc-pkg-unit').value.trim() || 'ต่อปี',
+        popular: block.querySelector('.sc-pkg-popular').checked,
+        description: block.querySelector('.sc-pkg-desc').value.trim(),
+        features: block.querySelector('.sc-pkg-features').value.split('\n').map(s => s.trim()).filter(Boolean)
+      }));
+
+      return { orderNotifyEmail, links, packages };
+    }
+
+    async function saveSiteConfig() {
+      try {
+        const payload = collectSiteConfigFromForm();
+        const res = await apiCall('superAdminSaveSiteConfig', payload);
+        renderSiteConfigForm(res.config);
+        // ล้างแคชหน้าแรกฝั่งผู้เยี่ยมชมในเครื่องนี้ แล้วโหลดใหม่ให้เห็นผลทันที
+        localStorage.removeItem(SITE_CACHE_KEY);
+        loadPublicSite();
+        Swal.fire({ icon: 'success', title: 'บันทึกการตั้งค่าหน้าแรกแล้ว', timer: 1400, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: err.message });
+      }
     }
 
     // =========================================================================
