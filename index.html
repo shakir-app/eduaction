@@ -223,6 +223,9 @@
     </nav>
   </header>
 
+  <!-- แถบแจ้งเตือนสิทธิ์ใช้งานใกล้หมดอายุ (แอดมินโรงเรียน / ครู / สภานักเรียน) -->
+  <div id="expiry-banner" class="hidden"></div>
+
   <!-- =====================================================================
        MAIN CONTAINER
   ===================================================================== -->
@@ -1024,7 +1027,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
         <div>
           <h2 class="text-xl font-extrabold text-slate-900"><i class="fa-solid fa-crown text-amber-500 mr-2"></i>ศูนย์ควบคุม SuperAdmin</h2>
-          <p class="text-sm text-slate-500">ภาพรวมทั้งระบบ จัดการโรงเรียน กิจกรรม และออกรหัสอ้างอิงพร้อมใบขอบคุณ A4</p>
+          <p class="text-sm text-slate-500">ภาพรวมทั้งระบบ จัดการโรงเรียน กิจกรรม วันหมดอายุ และออกรหัสอ้างอิงพร้อมใบขอบคุณ A4</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button onclick="superAdminRefreshAll()" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm">
@@ -1088,6 +1091,7 @@
                   <th class="px-4 py-3 text-center">ครู</th>
                   <th class="px-4 py-3 text-center">นักเรียน</th>
                   <th class="px-4 py-3 text-center">กิจกรรม</th>
+                  <th class="px-4 py-3">สิทธิ์ใช้งานถึง</th>
                   <th class="px-4 py-3">สถานะ</th>
                   <th class="px-4 py-3">จัดการ</th>
                 </tr>
@@ -1104,6 +1108,7 @@
                   <th class="px-4 py-3">รหัสอ้างอิง</th>
                   <th class="px-4 py-3">ชื่อลูกค้า / โรงเรียน</th>
                   <th class="px-4 py-3 text-center">ใช้ไป / สูงสุด</th>
+                  <th class="px-4 py-3">อายุสิทธิ์</th>
                   <th class="px-4 py-3">สถานะ</th>
                   <th class="px-4 py-3">ผู้ใช้งาน</th>
                   <th class="px-4 py-3">จัดการ / พิมพ์ A4</th>
@@ -1268,7 +1273,7 @@
                     SCH-XXXX-XXXX
                   </div>
                   <div class="text-xs text-slate-300 mt-2">
-                    ออกให้ ณ วันที่ <span id="a4-issued-date"></span> | จำนวนสิทธิ์: <span id="a4-max-uses">1</span> โรงเรียน
+                    ออกให้ ณ วันที่ <span id="a4-issued-date"></span> | จำนวนสิทธิ์: <span id="a4-max-uses">1</span> โรงเรียน | อายุสิทธิ์ใช้งาน: <span id="a4-duration">ไม่จำกัด</span>
                   </div>
                 </div>
                 <div class="bg-white p-2 rounded-xl shrink-0 shadow-md">
@@ -1508,6 +1513,10 @@
         } catch (e) {
           clearSession();
           showView('auth');
+          // โรงเรียนหมดอายุ -> แจ้งให้ทราบ แทนที่จะเด้งออกเฉย ๆ
+          if (/หมดอายุเมื่อ/.test(String(e.message || ''))) {
+            Swal.fire({ icon: 'warning', title: 'สิทธิ์การใช้งานหมดอายุ', text: e.message });
+          }
           return;
         }
       }
@@ -1571,6 +1580,9 @@
       const u = appState.user;
       if (!u) return showView('auth');
 
+      // เช็ควันหมดอายุของโรงเรียน (แอดมินโรงเรียน / ครู / สภานักเรียน จะเห็นแถบแจ้งเตือนเมื่อเหลือ 7 วัน)
+      checkExpiry();
+
       if (u.role === 'super_admin') {
         showView('superadmin');
         loadSuperAdminOverview();
@@ -1604,6 +1616,11 @@
       window.scrollTo(0, 0);
     }
 
+    // ชื่อที่ถูกทำให้เพี้ยนเป็น ???? (Token เก่าที่เข้ารหัสภาษาไทยผิด) ให้ถือว่าใช้ไม่ได้
+    function isGarbled(s) {
+      return /\?{3,}/.test(String(s || ''));
+    }
+
     function renderNavbarUser() {
       const u = appState.user;
       const area = document.getElementById('nav-user-area');
@@ -1616,11 +1633,10 @@
         area.classList.add('hidden');
         titleEl.textContent = 'ระบบบันทึกกิจกรรมโรงเรียน';
         subEl.textContent = 'School Activity Tracker Pro';
+        renderExpiryBanner(null);
         return;
       }
 
-      area.classList.remove('hidden');
-      document.getElementById('nav-user-name').textContent = u.displayName || u.email || u.schoolName;
       const roleLabels = {
         super_admin: 'SuperAdmin',
         school_admin: 'แอดมินโรงเรียน',
@@ -1628,8 +1644,15 @@
         council: 'สภานักเรียน',
         student: 'นักเรียน'
       };
+
+      area.classList.remove('hidden');
+      let shownName = u.displayName || u.email || u.schoolName || '';
+      if (isGarbled(shownName)) shownName = u.email || roleLabels[u.role] || '';
+      document.getElementById('nav-user-name').textContent = shownName;
       document.getElementById('nav-user-role').textContent = roleLabels[u.role] || u.role;
-      titleEl.textContent = u.schoolName || 'ระบบบันทึกกิจกรรมโรงเรียน';
+
+      const schoolTitle = isGarbled(u.schoolName) ? '' : u.schoolName;
+      titleEl.textContent = schoolTitle || 'ระบบบันทึกกิจกรรมโรงเรียน';
       subEl.textContent = u.schoolSlug ? `School ID: ${u.schoolSlug}` : (roleLabels[u.role] || '');
     }
 
@@ -1667,6 +1690,71 @@
         btn.onclick = item.action;
         container.appendChild(btn);
       });
+    }
+
+    // =========================================================================
+    // 4.0 EXPIRY NOTICE (แจ้งเตือนสิทธิ์ใช้งานใกล้หมดอายุ: แอดมินโรงเรียน / ครู / สภานักเรียน)
+    // เหลือ 7 วันหรือน้อยกว่า = แสดงแถบสีเหลืองด้านบน + ป๊อปอัปวันละครั้งต่อเซสชัน
+    // =========================================================================
+    function formatThaiDate(str) {
+      const p = String(str || '').split('-');
+      if (p.length !== 3) return String(str || '');
+      return `${p[2]}/${p[1]}/${Number(p[0]) + 543}`;
+    }
+
+    function renderExpiryBanner(expiry) {
+      const el = document.getElementById('expiry-banner');
+      if (!el) return;
+      if (!expiry || !expiry.warn) {
+        el.className = 'hidden';
+        el.innerHTML = '';
+        return;
+      }
+      const dayText = expiry.daysLeft === 0 ? 'วันนี้เป็นวันสุดท้าย' : `เหลืออีก ${expiry.daysLeft} วัน`;
+      el.className = 'bg-amber-100 border-b border-amber-300 text-amber-900';
+      el.innerHTML = `
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 text-sm font-semibold flex items-start sm:items-center gap-2">
+          <i class="fa-solid fa-bell mt-0.5 sm:mt-0"></i>
+          <span>สิทธิ์ใช้งานของโรงเรียนจะหมดอายุวันที่ <b>${escapeHtml(formatThaiDate(expiry.expiresAt))}</b> (${escapeHtml(dayText)}) กรุณาติดต่อผู้ดูแลระบบเพื่อต่ออายุ</span>
+        </div>`;
+    }
+
+    // รอให้ไม่มีป๊อปอัปอื่นค้างอยู่ (เช่นหน้าโหลด) แล้วค่อยแสดง กันป๊อปอัปชนกัน
+    function showWhenIdle(fn, tries = 12) {
+      if (typeof Swal !== 'undefined' && Swal.isVisible() && tries > 0) {
+        setTimeout(() => showWhenIdle(fn, tries - 1), 800);
+        return;
+      }
+      fn();
+    }
+
+    async function checkExpiry() {
+      const u = appState.user;
+      if (!u || !['school_admin', 'teacher', 'council'].includes(u.role)) {
+        renderExpiryBanner(null);
+        return;
+      }
+      try {
+        const res = await apiCall('getExpiryStatus', {}, false);
+        const exp = res.expiry;
+        renderExpiryBanner(exp);
+
+        if (exp && exp.warn) {
+          const key = 'sat_expiry_popup_' + getBangkokDateStr();
+          if (!sessionStorage.getItem(key)) {
+            sessionStorage.setItem(key, '1');
+            const dayText = exp.daysLeft === 0 ? 'วันนี้เป็นวันสุดท้าย' : `เหลืออีก ${exp.daysLeft} วัน`;
+            showWhenIdle(() => Swal.fire({
+              icon: 'warning',
+              title: 'สิทธิ์ใช้งานใกล้หมดอายุ',
+              html: `โรงเรียนของคุณจะหมดอายุวันที่ <b>${escapeHtml(formatThaiDate(exp.expiresAt))}</b><br>(${escapeHtml(dayText)})<br><span class="text-sm text-slate-500">กรุณาติดต่อผู้ดูแลระบบเพื่อต่ออายุ</span>`,
+              confirmButtonText: 'รับทราบ'
+            }));
+          }
+        }
+      } catch (e) {
+        renderExpiryBanner(null);
+      }
     }
 
     // =========================================================================
@@ -1910,7 +1998,7 @@
         const otp = document.getElementById('reg-otp').value.trim();
         const res = await apiCall('registerVerifyOtp', { email, otp });
         setSession(res.token, res.user);
-        await Swal.fire({ icon: 'success', title: 'ยืนยันสำเร็จ!', text: 'กรุณาตั้งค่า Google Sheet ของโรงเรียนเพื่อเริ่มใช้งาน' });
+        await Swal.fire({ icon: 'success', title: 'ยืนยันสำเร็จ!', text: res.message || 'กรุณาตั้งค่า Google Sheet ของโรงเรียนเพื่อเริ่มใช้งาน' });
         routeAfterLogin();
       } catch (err) {
         Swal.fire({ icon: 'error', title: 'ยืนยัน OTP ไม่สำเร็จ', text: err.message });
@@ -2968,6 +3056,24 @@
       }
     }
 
+    // ป้ายสถานะวันหมดอายุในตารางโรงเรียน
+    function expiryBadgeHtml(s) {
+      if (!s.expiresAt) {
+        return '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">ไม่จำกัด</span>';
+      }
+      let cls = 'bg-emerald-100 text-emerald-700';
+      let sub = `อีก ${s.daysLeft} วัน`;
+      if (s.expired) {
+        cls = 'bg-rose-100 text-rose-700';
+        sub = `หมดอายุแล้ว ${Math.abs(s.daysLeft)} วัน`;
+      } else if (s.expiryWarn) {
+        cls = 'bg-amber-100 text-amber-800';
+        sub = s.daysLeft === 0 ? 'วันสุดท้าย' : `เหลือ ${s.daysLeft} วัน`;
+      }
+      return `<div class="font-semibold text-slate-700 text-xs">${escapeHtml(formatThaiDate(s.expiresAt))}</div>
+              <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold ${cls}">${escapeHtml(sub)}</span>`;
+    }
+
     function renderSuperAdminData(res) {
       // Orders table
       document.getElementById('sa-orders-body').innerHTML = (res.orders || []).map(o => `
@@ -2995,19 +3101,26 @@
           <td class="px-4 py-3 text-center font-bold">${s.teacherCount}</td>
           <td class="px-4 py-3 text-center font-bold">${s.studentCount}</td>
           <td class="px-4 py-3 text-center font-bold">${s.activityCount}</td>
+          <td class="px-4 py-3">${expiryBadgeHtml(s)}</td>
           <td class="px-4 py-3">
             <span class="px-2 py-0.5 rounded-full text-xs font-bold ${s.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
               ${s.status === 'active' ? 'ใช้งานปกติ' : 'ระงับ'}
             </span>
           </td>
           <td class="px-4 py-3">
-            <button onclick="saToggleSchool('${s.schoolRecordId}', '${s.status === 'active' ? 'suspended' : 'active'}')"
-              class="px-2.5 py-1 rounded-lg border text-xs font-bold ${s.status === 'active' ? 'border-rose-200 text-rose-600 hover:bg-rose-50' : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50'}">
-              ${s.status === 'active' ? 'ระงับ' : 'เปิดใช้'}
-            </button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="saSetSchoolExpiry('${s.schoolRecordId}', '${escapeHtml(s.expiresAt || '')}')"
+                class="px-2.5 py-1 rounded-lg border border-blue-200 text-blue-700 hover:bg-blue-50 text-xs font-bold whitespace-nowrap">
+                <i class="fa-regular fa-calendar-plus mr-1"></i>ต่ออายุ
+              </button>
+              <button onclick="saToggleSchool('${s.schoolRecordId}', '${s.status === 'active' ? 'suspended' : 'active'}')"
+                class="px-2.5 py-1 rounded-lg border text-xs font-bold ${s.status === 'active' ? 'border-rose-200 text-rose-600 hover:bg-rose-50' : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50'}">
+                ${s.status === 'active' ? 'ระงับ' : 'เปิดใช้'}
+              </button>
+            </div>
           </td>
         </tr>
-      `).join('') || '<tr><td colspan="8" class="p-6 text-center text-slate-400">ยังไม่มีโรงเรียนสมาชิก</td></tr>';
+      `).join('') || '<tr><td colspan="9" class="p-6 text-center text-slate-400">ยังไม่มีโรงเรียนสมาชิก</td></tr>';
 
       // RefCodes table
       document.getElementById('sa-refcodes-body').innerHTML = (res.refCodes || []).map(r => `
@@ -3015,6 +3128,7 @@
           <td class="px-4 py-3 font-mono font-bold text-blue-700">${escapeHtml(r.refCode)}</td>
           <td class="px-4 py-3 font-semibold">${escapeHtml(r.label)}</td>
           <td class="px-4 py-3 text-center">${r.usedCount} / ${r.maxUses}</td>
+          <td class="px-4 py-3 text-xs">${Number(r.durationDays) > 0 ? escapeHtml(String(r.durationDays)) + ' วัน' : 'ไม่จำกัด'}</td>
           <td class="px-4 py-3">
             <span class="px-2 py-0.5 rounded-full text-xs font-bold ${r.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${escapeHtml(r.status)}</span>
           </td>
@@ -3028,7 +3142,7 @@
             </button>
           </td>
         </tr>
-      `).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">ยังไม่มีรหัสอ้างอิง</td></tr>';
+      `).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400">ยังไม่มีรหัสอ้างอิง</td></tr>';
 
       // Global Activities table
       document.getElementById('sa-activities-body').innerHTML = (res.activities || []).map(a => `
@@ -3068,9 +3182,14 @@
                 <input id="sa-new-max" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300">
               </div>
               <div>
-                <label class="font-bold block mb-1">รหัสกำหนดเอง (เว้นว่างเพื่อสุ่ม)</label>
-                <input id="sa-new-custom" class="w-full px-3 py-2 rounded-xl border border-slate-300 uppercase font-mono" placeholder="สุ่มอัตโนมัติ">
+                <label class="font-bold block mb-1">อายุสิทธิ์ (วัน)</label>
+                <input id="sa-new-days" type="number" min="0" value="365" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                <p class="text-[11px] text-slate-400 mt-1">นับจากวันที่โรงเรียนสมัคร (0 = ไม่จำกัด)</p>
               </div>
+            </div>
+            <div>
+              <label class="font-bold block mb-1">รหัสกำหนดเอง (เว้นว่างเพื่อสุ่ม)</label>
+              <input id="sa-new-custom" class="w-full px-3 py-2 rounded-xl border border-slate-300 uppercase font-mono" placeholder="สุ่มอัตโนมัติ">
             </div>
             <div>
               <label class="font-bold block mb-1">หมายเหตุบนบัตร (ถ้ามี)</label>
@@ -3084,10 +3203,12 @@
         preConfirm: () => {
           const label = document.getElementById('sa-new-label').value.trim();
           const maxUses = Number(document.getElementById('sa-new-max').value || 1);
+          const durRaw = document.getElementById('sa-new-days').value;
+          const durationDays = durRaw === '' ? 365 : Math.max(0, Math.floor(Number(durRaw) || 0));
           const customCode = document.getElementById('sa-new-custom').value.trim();
           const note = document.getElementById('sa-new-note').value.trim();
           if (!label) { Swal.showValidationMessage('กรุณากรอกชื่อโรงเรียน/ลูกค้า'); return false; }
-          return { label, maxUses, customCode, note };
+          return { label, maxUses, durationDays, customCode, note };
         }
       });
 
@@ -3112,6 +3233,57 @@
       }
     }
 
+    // --- กำหนด / ต่ออายุสิทธิ์ใช้งานของโรงเรียน ---
+    function addDaysToDateStr(str, days) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+    }
+
+    // ปุ่มลัด +N วัน: นับต่อจากวันหมดอายุเดิมถ้ายังไม่หมด ไม่เช่นนั้นนับจากวันนี้
+    function saQuickExtend(days) {
+      const input = document.getElementById('sa-exp-date');
+      const today = getBangkokDateStr();
+      const cur = input.value;
+      const base = (cur && cur > today) ? cur : today;
+      input.value = addDaysToDateStr(base, days);
+    }
+
+    async function saSetSchoolExpiry(schoolRecordId, current) {
+      const btn = 'px-3 py-1.5 rounded-lg border border-blue-200 text-blue-700 hover:bg-blue-50 text-xs font-bold';
+      const { value: form } = await Swal.fire({
+        title: 'กำหนด / ต่ออายุสิทธิ์ใช้งาน',
+        html: `
+          <div class="text-left space-y-3 mt-2 text-sm">
+            <div>
+              <label class="font-bold block mb-1">วันหมดอายุ (เว้นว่าง = ไม่จำกัด)</label>
+              <input id="sa-exp-date" type="date" value="${escapeHtml(current || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="saQuickExtend(30)" class="${btn}">+30 วัน</button>
+              <button type="button" onclick="saQuickExtend(90)" class="${btn}">+90 วัน</button>
+              <button type="button" onclick="saQuickExtend(180)" class="${btn}">+180 วัน</button>
+              <button type="button" onclick="saQuickExtend(365)" class="${btn}">+1 ปี</button>
+              <button type="button" onclick="document.getElementById('sa-exp-date').value=''" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 text-xs font-bold">ไม่จำกัด</button>
+            </div>
+            <p class="text-xs text-slate-500">ปุ่ม + จะนับต่อจากวันหมดอายุเดิม (ถ้ายังไม่หมด) หรือนับจากวันนี้ (ถ้าหมดแล้ว / ยังไม่กำหนด) สิทธิ์ใช้ได้ถึงสิ้นวันที่เลือก</p>
+          </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'บันทึก',
+        cancelButtonText: 'ยกเลิก',
+        preConfirm: () => ({ expiresAt: document.getElementById('sa-exp-date').value })
+      });
+      if (!form) return;
+
+      try {
+        const res = await apiCall('superAdminSetSchoolExpiry', { schoolRecordId, expiresAt: form.expiresAt });
+        await loadSuperAdminOverview();
+        Swal.fire({ icon: 'success', title: 'บันทึกแล้ว', text: res.message, timer: 1800, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: err.message });
+      }
+    }
+
     async function saDeleteRefCode(refCode) {
       const ok = await Swal.fire({ icon: 'warning', title: `ลบรหัส ${refCode}?`, showCancelButton: true, confirmButtonText: 'ลบ', cancelButtonText: 'ยกเลิก' });
       if (!ok.isConfirmed) return;
@@ -3133,6 +3305,7 @@
       document.getElementById('a4-refcode').textContent = r.refCode;
       document.getElementById('a4-step-code').textContent = r.refCode;
       document.getElementById('a4-max-uses').textContent = r.maxUses || 1;
+      document.getElementById('a4-duration').textContent = Number(r.durationDays) > 0 ? `${r.durationDays} วัน` : 'ไม่จำกัด';
       document.getElementById('a4-issued-date').textContent = (r.createdAt || getBangkokDateStr()).slice(0, 10);
 
       const qrBox = document.getElementById('a4-qrcode');
@@ -3225,7 +3398,7 @@
           <input type="text" class="sc-pkg-desc mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" value="${escapeHtml(pkg.description || '')}">
         </label>
         <label class="block text-xs font-bold text-slate-600">รายการฟีเจอร์ (1 บรรทัดต่อ 1 รายการ)
-          <textarea class="sc-pkg-features mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" rows="3">${escapeHtml((pkg.features || []).join('\\n'))}</textarea>
+          <textarea class="sc-pkg-features mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" rows="3">${escapeHtml((pkg.features || []).join('\n'))}</textarea>
         </label>
         <label class="flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer">
           <input type="checkbox" class="sc-pkg-popular w-4 h-4" ${pkg.popular ? 'checked' : ''}>
