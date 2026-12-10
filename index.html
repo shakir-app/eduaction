@@ -118,6 +118,83 @@
       border-radius: 0.75rem;
     }
 
+    /* ===== โหมดกล้องสแกน QR แบบเต็มจอ ===== */
+    #scan-panel-qr.qr-fs {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+    }
+    .qr-fs-top {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      padding: .6rem .75rem;
+      padding-top: calc(.6rem + env(safe-area-inset-top, 0px));
+      background: rgba(15, 23, 42, .92);
+    }
+    .qr-fs-cam {
+      position: relative;
+      flex: 1 1 0;
+      min-height: 0;
+      overflow: hidden;
+      background: #000;
+    }
+    .qr-fs-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: .5rem;
+      padding: .6rem .75rem;
+      padding-bottom: calc(.6rem + env(safe-area-inset-bottom, 0px));
+      background: rgba(15, 23, 42, .92);
+    }
+    #scan-panel-qr.qr-fs #qr-reader {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none !important;
+      border-radius: 0;
+    }
+    #scan-panel-qr.qr-fs #qr-reader > div,
+    #scan-panel-qr.qr-fs #qr-reader__scan_region {
+      height: 100%;
+      min-height: 0 !important;
+    }
+    #scan-panel-qr.qr-fs #qr-reader video {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+      border-radius: 0;
+    }
+    .qr-guide-wrap {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .qr-guide {
+      width: min(70vw, 70vh, 420px);
+      aspect-ratio: 1 / 1;
+      border: 4px solid rgba(255, 255, 255, .85);
+      border-radius: 1.5rem;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, .35);
+    }
+    .qr-hint {
+      position: absolute;
+      left: 0; right: 0; bottom: .75rem;
+      text-align: center;
+      color: rgba(255, 255, 255, .85);
+      font-size: .8rem;
+      font-weight: 600;
+      pointer-events: none;
+    }
+
     /* A4 Premium Certificate Print Styles */
     .a4-sheet {
       width: 210mm;
@@ -744,36 +821,47 @@
               </div>
             </div>
 
-            <!-- 3.1.2 HTML5 QR Code -->
-            <div id="scan-panel-qr" class="hidden space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2 flex-1 min-w-[180px]">
-                  <select id="qr-camera-select" onchange="changeQrCamera()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white outline-none"></select>
+            <!-- 3.1.2 HTML5 QR Code (แสดงกล้องเต็มจอ) -->
+            <div id="scan-panel-qr" class="hidden">
+              <div class="qr-fs-top">
+                <button type="button" onclick="closeQrFullscreen()" class="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-sm font-bold shrink-0">
+                  <i class="fa-solid fa-arrow-left mr-1"></i>กลับ
+                </button>
+                <div class="min-w-0 flex-1 text-center text-white leading-tight">
+                  <div id="qr-fs-title" class="font-bold truncate text-sm sm:text-base"></div>
+                  <div class="text-xs text-white/70">รอบนี้เช็คแล้ว <b id="qr-fs-counter">0</b> คน</div>
                 </div>
-                <div class="flex items-center gap-2">
-                  <button type="button" onclick="toggleQrFacingMode()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">
-                    <i class="fa-solid fa-camera-rotate mr-1"></i>สลับกล้อง
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="toggleQrFacingMode()" class="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs sm:text-sm font-bold">
+                    <i class="fa-solid fa-camera-rotate"></i><span class="hidden sm:inline ml-1">สลับกล้อง</span>
                   </button>
-                  <button type="button" id="btn-qr-zoom" onclick="toggleQrZoom()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">
+                  <button type="button" id="btn-qr-zoom" onclick="toggleQrZoom()" class="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs sm:text-sm font-bold">
                     <i class="fa-solid fa-magnifying-glass-plus mr-1"></i>ซูม x1
                   </button>
                 </div>
               </div>
 
-              <div class="relative bg-slate-900 rounded-xl overflow-hidden min-h-[280px] flex items-center justify-center">
-                <div id="qr-reader" class="w-full"></div>
+              <div class="qr-fs-cam">
+                <div id="qr-reader"></div>
+                <div class="qr-guide-wrap"><div class="qr-guide"></div></div>
                 <div id="qr-zoom-badge" class="hidden absolute top-3 right-3 px-2.5 py-1 rounded-full bg-blue-600/90 text-white text-xs font-bold shadow">
                   ZOOM 2x
                 </div>
+                <p class="qr-hint">จัด QR Code ให้อยู่ในกรอบ ระบบจะเช็คชื่ออัตโนมัติ</p>
               </div>
 
-              <div class="flex justify-center gap-2">
-                <button type="button" id="btn-start-qr" onclick="startQrScanner()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">
-                  <i class="fa-solid fa-video mr-1"></i>เปิดกล้องสแกน
-                </button>
-                <button type="button" id="btn-stop-qr" onclick="stopQrScanner()" class="hidden px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">
-                  <i class="fa-solid fa-video-slash mr-1"></i>ปิดกล้อง
-                </button>
+              <div class="qr-fs-bottom">
+                <div id="qr-fs-rounds" class="flex flex-wrap justify-center gap-2"></div>
+                <div id="qr-fs-last" class="text-center text-xs text-white/80 truncate">ยังไม่มีรายการเช็คชื่อ</div>
+                <div class="flex items-center gap-2">
+                  <select id="qr-camera-select" onchange="changeQrCamera()" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white/90 text-slate-800 text-xs sm:text-sm outline-none"></select>
+                  <button type="button" id="btn-start-qr" onclick="startQrScanner()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shrink-0">
+                    <i class="fa-solid fa-video mr-1"></i>เปิดกล้อง
+                  </button>
+                  <button type="button" id="btn-stop-qr" onclick="stopQrScanner()" class="hidden px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shrink-0">
+                    <i class="fa-solid fa-video-slash mr-1"></i>ปิดกล้อง
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1605,6 +1693,7 @@
     }
 
     function showView(viewName) {
+      setQrFullscreen(false);
       stopQrScanner();
       const views = ['home', 'order', 'auth', 'setup', 'activities', 'scanner', 'dashboard', 'student', 'superadmin'];
       views.forEach(v => {
@@ -2335,6 +2424,7 @@
         appState.roundScanCount = 0;
 
         document.getElementById('scan-act-title').textContent = res.activity.title;
+        document.getElementById('qr-fs-title').textContent = res.activity.title;
         document.getElementById('scan-act-badge').textContent = CHECK_TYPE_LABELS[res.activity.checkType] || res.activity.checkType;
         document.getElementById('scan-act-meta').textContent = `ภาคเรียน ${res.activity.semester}/${res.activity.academicYear} | ชีท: ${res.activity.sheetName}`;
         document.getElementById('scan-student-count').textContent = appState.studentsList.length;
@@ -2355,37 +2445,47 @@
       showView('activities');
     }
 
-    function renderRoundPills() {
-      const act = appState.scanActivity;
-      const box = document.getElementById('scan-round-pills');
-      let rounds = [];
+    function getScanRounds(act) {
       if (act.checkType === 'inout') {
-        rounds = [{ key: 'in', label: 'รอบเข้า' }, { key: 'out', label: 'รอบออก' }];
-      } else if (act.checkType === 'prayer') {
-        rounds = (act.prayerRounds || []).map(k => ({ key: k, label: resolveRoundLabel(k) }));
-      } else {
-        rounds = [{ key: 'single', label: 'เข้าร่วมกิจกรรม' }];
+        return [{ key: 'in', label: 'รอบเข้า' }, { key: 'out', label: 'รอบออก' }];
       }
+      if (act.checkType === 'prayer') {
+        return (act.prayerRounds || []).map(k => ({ key: k, label: resolveRoundLabel(k) }));
+      }
+      return [{ key: 'single', label: 'เข้าร่วมกิจกรรม' }];
+    }
 
+    // วาดปุ่มรอบเช็คทั้งในหน้าปกติ และในโหมดกล้องเต็มจอ ให้สถานะตรงกัน
+    function paintRoundPills() {
+      const rounds = getScanRounds(appState.scanActivity);
+      const mk = (dark) => rounds.map(r => {
+        const on = r.key === appState.activeRoundKey;
+        const cls = dark
+          ? (on ? 'bg-blue-500 text-white border-blue-300 shadow-sm' : 'bg-white/15 text-white border-white/30 hover:bg-white/25')
+          : (on ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50');
+        return `<button type="button" onclick="selectScanRound('${r.key}')"
+          class="scan-round-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition ${cls}">${r.label}</button>`;
+      }).join('');
+      document.getElementById('scan-round-pills').innerHTML =
+        `<span class="text-xs font-bold text-slate-600 mr-1">รอบเช็ค:</span>` + mk(false);
+      const fs = document.getElementById('qr-fs-rounds');
+      if (fs) fs.innerHTML = mk(true);
+    }
+
+    function renderRoundPills() {
+      const rounds = getScanRounds(appState.scanActivity);
       appState.activeRoundKey = rounds[0].key;
       appState.activeRoundLabel = rounds[0].label;
-
-      box.innerHTML = `<span class="text-xs font-bold text-slate-600 mr-1">รอบเช็ค:</span>` + rounds.map((r, i) => `
-        <button type="button" onclick="selectScanRound('${r.key}', '${r.label}', this)"
-          class="scan-round-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition ${
-            i === 0 ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-          }">${r.label}</button>
-      `).join('');
+      paintRoundPills();
       updateRoundCounter();
     }
 
-    function selectScanRound(key, label, btnEl) {
-      appState.activeRoundKey = key;
-      appState.activeRoundLabel = label;
-      document.querySelectorAll('.scan-round-btn').forEach(b => {
-        b.className = 'scan-round-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
-      });
-      btnEl.className = 'scan-round-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition bg-blue-600 text-white border-blue-600 shadow-sm';
+    function selectScanRound(key) {
+      const r = getScanRounds(appState.scanActivity).find(x => x.key === key);
+      if (!r) return;
+      appState.activeRoundKey = r.key;
+      appState.activeRoundLabel = r.label;
+      paintRoundPills();
       onScanDateOrRoundChange();
     }
 
@@ -2408,6 +2508,8 @@
         }
       });
       document.getElementById('scan-round-counter').textContent = count;
+      const fsCounter = document.getElementById('qr-fs-counter');
+      if (fsCounter) fsCounter.textContent = count;
     }
 
     function switchScanMethod(method) {
@@ -2421,6 +2523,7 @@
         }`;
         panel.classList.toggle('hidden', !active);
       });
+      setQrFullscreen(method === 'qr');
 
       if (method === 'rfid') {
         stopQrScanner();
@@ -2637,6 +2740,13 @@
 
     function renderRecentScanFeed() {
       const box = document.getElementById('scan-recent-list');
+      const fsLast = document.getElementById('qr-fs-last');
+      if (fsLast) {
+        const last = appState.recentScanFeed[0];
+        fsLast.textContent = last
+          ? `ล่าสุด: ${last.studentName} • ${last.roundLabel} • ${last.timeStr}`
+          : 'ยังไม่มีรายการเช็คชื่อ';
+      }
       if (appState.recentScanFeed.length === 0) {
         box.innerHTML = `<div class="text-center text-slate-400 text-sm py-10">ยังไม่มีรายการเช็คชื่อ</div>`;
         return;
@@ -2654,6 +2764,25 @@
         </div>
       `).join('');
     }
+
+    // --- 8.0 โหมดกล้องเต็มจอ ---
+    function setQrFullscreen(on) {
+      const panel = document.getElementById('scan-panel-qr');
+      if (!panel) return;
+      panel.classList.toggle('qr-fs', Boolean(on));
+      document.body.style.overflow = on ? 'hidden' : '';
+    }
+
+    function closeQrFullscreen() {
+      switchScanMethod('rfid');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && appState.currentView === 'scanner' &&
+          appState.activeScanMethod === 'qr' && !Swal.isVisible()) {
+        closeQrFullscreen();
+      }
+    });
 
     // --- 8.1 HTML5 QR Scanner with Camera Switch + Zoom 2x ---
     async function initQrCameraList() {
@@ -2692,7 +2821,7 @@
       try {
         await appState.html5QrCode.start(
           cameraConfig,
-          { fps: 12, qrbox: { width: 230, height: 230 } },
+          { fps: 12 },
           onQrCodeDecoded,
           () => {}
         );
@@ -2742,7 +2871,7 @@
         : '<i class="fa-solid fa-magnifying-glass-plus mr-1"></i>ซูม x1';
       btn.className = appState.qrZoom2x
         ? 'px-3 py-2 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-bold shadow'
-        : 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold';
+        : 'px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs sm:text-sm font-bold';
       badge.classList.toggle('hidden', !appState.qrZoom2x);
       applyQrZoom();
     }
